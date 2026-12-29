@@ -1,0 +1,46 @@
+# .NET / Visual Studio / Rider
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.pdb
+
+# Generated workspace artifacts & vanilla game templates (NEVER commit Konami files!)
+workspace/
+dist/
+
+# Generated intermediate asset folders & build outputs (recreated automatically by pipeline)
+assets/brand_flat/
+assets/ingame_ui/
+assets/matchday_pkgA/
+assets/matchday_pkgB/
+assets/menu_compes/
+assets/cmnTexture_fc.png
+assets/cmnTexturePes_fc.png
+assets/cmnPlate_fc.png
+assets/ps5_dualsense_cutout.png
+assets/ps5_sideSelectWin.png
+assets/ps5_sideMatchMembers.png
+assets/ps5_keyConfig.png
+assets/ps5_game2dReplayPs3.png
+assets/intro_video_clean.mp4
+assets/bg_common_submenu_ref.jpg
+
+# Personal user overrides
+assets/custom_photos/
+assets/tile_focus_overrides.json
+assets/custom_tv_bug.png
+
+# Cached Studio preview renders (regenerated automatically)
+assets/presets/**/preview_ingame*.png
+assets/presets/**/preview_wipe.png
+
+# OS & Temp
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.lnk
+*.log
+*.tmp

@@ -1,0 +1,87 @@
+name: Windows Build & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Restore & Build Studio (Release)
+        run: dotnet build ./src/FootballClubStudio.sln -c Release --nologo
+
+      - name: Run Core Unit Tests
+        run: dotnet test ./src/FootballClubStudio.sln -c Release --no-build --nologo
+
+      - name: Validate Pipeline JS Syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem ./pipeline -Recurse -Filter *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Validate Pipeline PowerShell Syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem ./pipeline -Recurse -Filter *.ps1 | ForEach-Object {
+            $t = $null; $e = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$t, [ref]$e) | Out-Null
+            if ($e.Count -gt 0) {
+              Write-Error "$($_.Name): $($e[0].Message)"
+              exit 1
+            }
+          }
+
+      - name: Publish Portable Windows x64 Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $Matches[1] } else { '1.0.0' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File ./pipeline/publish_release.ps1 -Version $ver -Zip
+
+      - name: Upload Portable Release Artifact
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FootballClubStudio-win-x64
+          path: dist/*.zip
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Football Club Studio ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## Football Club UI Mod & Studio ${{ github.ref_name }} (Portable Windows x64)
+
+            Download **`FootballClubStudio-${{ github.ref_name }}-win-x64.zip`** below, extract it to any folder, and launch **`FootballClubStudio.exe`** — no .NET runtime installation required.
+
+            ### Highlights
+            - **Pure-CPK Architecture (`FootballClub_UI_Mod.cpk`, 558 compiled files):** Zero modifications to `PES2017.exe` or vanilla `Data\`; 100% compatible with third-party patches such as [T99 Patch](https://tauvic99.com/) via bottom-priority `DpFileList.bin`.
+            - **Football Club Studio (`.NET 8` WPF):** 1:1 authentic in-game Title Screen & TXP2/AFP5 Scoreboard previews, 10 Unified Broadcast Packs (Scoreboard + Live TV Watermarks + matched `.usm` Replay Wipes), 41 dynamic menu tiles with focal-point cropping, native 16:9 video preview & trim player, and built-in `DpFileList.bin` Auto-Fix manager.
+            - **First-Install Auto-Initialization:** Automatically extracts read-only vanilla PES 2017 templates and builds opening/wipe `.usm` videos on your first Full Rebuild.
+          files: dist/FootballClubStudio-*.zip

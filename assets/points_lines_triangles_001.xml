@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<effect version="2">
+	<setting type="PointsLinesTriangles" index="0">
+		<param id="backgroundTopColor" type="rgba" value="0x080b10ff" />
+		<param id="backgroundBottomColor" type="rgba" value="0x111822ff" />
+		<param id="pointsColor" type="rgba" value="0x16ff6eff" />
+		<param id="linesColor" type="rgba" value="0xb8cbe0ff" />
+		<param id="trianglesColor" type="rgba" value="0x16ff6eff" />
+		<param id="linesAlpha" type="float" value="0.24" />
+		<param id="trianglesAlpha" type="float" value="0.05" />
+	</setting>
+	<create type="PointsLinesTriangles" setting="0"/>
+</effect>

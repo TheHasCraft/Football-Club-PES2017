@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a new Broadcast Pack, Live TV watermark, or Studio feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Description
+      description: Describe the feature, broadcast style, or workflow improvement you'd like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why is this useful?
+      description: Explain the use case or how it improves PES 2017 UI modding.
+  - type: textarea
+    id: references
+    attributes:
+      label: Visual References (Optional)
+      description: Attach mockups, screenshots, or broadcast reference images if applicable.

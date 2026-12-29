@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting Guide
+    url: https://github.com/TheHasCraft/Football-Club-PES2017/blob/main/docs/TROUBLESHOOTING.md
+    about: Check common fixes (missing scoreboard, T99 Patch load order, Windows SmartScreen) before opening an issue.
+  - name: T99 Patch Compatibility Guide
+    url: https://github.com/TheHasCraft/Football-Club-PES2017/blob/main/docs/T99_COMPATIBILITY.md
+    about: Step-by-step DpFileList.bin load order guide for T99 Patch v21, Stadium Packs, and Kit Packs.

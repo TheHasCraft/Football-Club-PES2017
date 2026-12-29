@@ -1,0 +1,53 @@
+{
+    "version":  "2.0",
+    "preset":  "FC_Green",
+    "brand":  {
+                  "name":  "FOOTBALL CLUB",
+                  "gameName":  "Football Club",
+                  "gameNameUpper":  "FOOTBALL CLUB",
+                  "titleCopyright":  "© TheHasCraft",
+                  "hideTitleVersion":  true,
+                  "tvBugDefault":  "PESN",
+                  "scoreboardPreset":  "fc_stacked",
+                  "transitionPreset":  "fc_ribbon",
+                  "compeChampTitle":  "FOOTBALL CLUB",
+                  "compeChampSub":  "CHAMPIONSHIP",
+                  "compeClubSub":  "CLUB OPEN",
+                  "compeNationalSub":  "INTERNATIONAL OPEN",
+                  "compeCupSub":  "CHAMPIONS CUP"
+              },
+    "colors":  {
+                   "accentPrimary":  "#11E86A",
+                   "accentVolt":  "#16FF6E",
+                   "accentEmerald":  "#0F9A4E",
+                   "accentEmeraldDeep":  "#0B562E",
+                   "obsidian":  "#0D1014",
+                   "obsidianCard":  "#111317",
+                   "obsidianSlate":  "#161E28",
+                   "silver":  "#DCE6F2",
+                   "white":  "#FFFFFF",
+                   "crimson":  "#EE2B3B",
+                   "amber":  "#FFE01B",
+                   "darkNavyText":  "#09121E"
+               },
+    "presets":  {
+                    "FC_Cyan":  {
+                                    "accentPrimary":  "#14D8E8",
+                                    "accentVolt":  "#22F2FF",
+                                    "accentEmerald":  "#0E8E9E",
+                                    "accentEmeraldDeep":  "#0A4C58"
+                                },
+                    "FC_Gold":  {
+                                    "accentPrimary":  "#F2C438",
+                                    "accentVolt":  "#FFD64D",
+                                    "accentEmerald":  "#B38A1E",
+                                    "accentEmeraldDeep":  "#5E480E"
+                                },
+                    "FC_Green":  {
+                                     "accentPrimary":  "#11E86A",
+                                     "accentVolt":  "#16FF6E",
+                                     "accentEmerald":  "#0F9A4E",
+                                     "accentEmeraldDeep":  "#0B562E"
+                                 }
+                }
+}

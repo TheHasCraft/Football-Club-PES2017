@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a visual glitch, pipeline error, or Studio bug
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [Troubleshooting Guide](https://github.com/TheHasCraft/Football-Club-PES2017/blob/main/docs/TROUBLESHOOTING.md) before submitting.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Football Club Studio (Desktop App)
+        - In-Game Scoreboard / Broadcast Pack
+        - Menu UI / 41 Menu Tiles / Player Card
+        - Opening Videos (.usm) / Menu SFX
+        - Build Pipeline / DpFileList.bin
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Studio / Mod Version
+      placeholder: "e.g. v1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: patches
+    attributes:
+      label: Installed PES 2017 Patches
+      placeholder: "e.g. Vanilla, T99 Patch v21, Stadium Pack v2"
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Build Console Log or Screenshot
+      description: Paste any error output from the Deploy Build Console or drag-and-drop a screenshot.
+      render: text

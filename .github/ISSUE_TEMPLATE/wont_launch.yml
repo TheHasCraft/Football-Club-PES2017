@@ -1,0 +1,32 @@
+name: Mod or Studio won't launch / not showing in-game
+description: Get help if Football Club Studio fails to start or changes don't appear in PES 2017
+title: "[Launch]: "
+labels: ["help wanted"]
+body:
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: Primary Symptom
+      options:
+        - FootballClubStudio.exe won't open
+        - Mod doesn't appear in PES 2017 (still vanilla / overwritten by T99)
+        - Scoreboard is missing in-game
+        - Build fails during compile / video encode
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Quick Checklist
+      options:
+        - label: Extracted the ZIP completely (not running inside ZIP)
+        - label: Confirmed FootballClub_UI_Mod.cpk is at the BOTTOM of DpFileList.bin
+        - label: Confirmed Match Screen Settings -> Time & Score is ON in PES 2017
+        - label: Node.js (v18+) and FFmpeg are installed (for full rebuilds / videos)
+  - type: textarea
+    id: details
+    attributes:
+      label: Environment & Details
+      description: Windows version, PES 2017 path, installed CPKs, and exact error log.
+    validations:
+      required: true
