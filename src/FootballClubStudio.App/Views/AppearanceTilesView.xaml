@@ -112,10 +112,307 @@
         <ColumnDefinition Width="336" />
       </Grid.ColumnDefinitions>
 
-      <!-- Live 16:9 Title Screen Canvas (1:1 Authentic PES 2017 1280x720 Layout) -->
-      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="24,22">
+      <!-- Live 16:9 In-Game Preview Canvas: Main Menu (Default, reflects palette live!) + Title Screen switcher -->
+      <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="24,20">
         <StackPanel>
-          <Border CornerRadius="8" ClipToBounds="True" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" Background="#0A0D12">
+          <!-- Slim Preview Toolbar: Switcher (Main Menu | Title Screen) + Live Palette Chips -->
+          <DockPanel Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Background="{StaticResource ShadcnCard}" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1"
+                      CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="9" Height="9" Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding [LblTokenPrimary], Source={x:Static loc:Loc.Instance}}" FontSize="11" Foreground="{StaticResource ShadcnMutedFg}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding AccentPrimaryHex}" Style="{StaticResource ShadcnMono}" FontSize="11" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+              <Border Background="{StaticResource ShadcnCard}" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1"
+                      CornerRadius="6" Padding="8,4">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="9" Height="9" Fill="{Binding AccentDeepHex, Converter={StaticResource HexToBrush}}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding [LblTokenDeep], Source={x:Static loc:Loc.Instance}}" FontSize="11" Foreground="{StaticResource ShadcnMutedFg}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding AccentDeepHex}" Style="{StaticResource ShadcnMono}" FontSize="11" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <Border HorizontalAlignment="Left" Background="{StaticResource ShadcnMuted}" BorderBrush="{StaticResource ShadcnBorder}"
+                    BorderThickness="1" CornerRadius="7" Padding="3">
+              <StackPanel Orientation="Horizontal">
+                <Button Content="{Binding [PreviewModeMainMenu], Source={x:Static loc:Loc.Instance}}"
+                        Command="{Binding SelectThemePreviewModeCommand}" CommandParameter="0"
+                        Padding="11,4" FontSize="12" Cursor="Hand" BorderThickness="0">
+                  <Button.Style>
+                    <Style TargetType="Button">
+                      <Setter Property="Background" Value="Transparent" />
+                      <Setter Property="Foreground" Value="{StaticResource ShadcnMutedFg}" />
+                      <Setter Property="FontWeight" Value="Medium" />
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMainMenuPreviewMode}" Value="True">
+                          <Setter Property="Background" Value="{StaticResource ShadcnBg}" />
+                          <Setter Property="Foreground" Value="{StaticResource ShadcnFg}" />
+                          <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
+                <Button Content="{Binding [PreviewModeTitleScreen], Source={x:Static loc:Loc.Instance}}"
+                        Command="{Binding SelectThemePreviewModeCommand}" CommandParameter="1"
+                        Padding="11,4" FontSize="12" Cursor="Hand" BorderThickness="0">
+                  <Button.Style>
+                    <Style TargetType="Button">
+                      <Setter Property="Background" Value="Transparent" />
+                      <Setter Property="Foreground" Value="{StaticResource ShadcnMutedFg}" />
+                      <Setter Property="FontWeight" Value="Medium" />
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsTitleScreenPreviewMode}" Value="True">
+                          <Setter Property="Background" Value="{StaticResource ShadcnBg}" />
+                          <Setter Property="Foreground" Value="{StaticResource ShadcnFg}" />
+                          <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
+              </StackPanel>
+            </Border>
+          </DockPanel>
+
+          <!-- MODE 0 (DEFAULT): 1:1 AUTHENTIC PES 2017 MAIN MENU (HOME) LIVE PALETTE PREVIEW -->
+          <Border CornerRadius="8" ClipToBounds="True" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" Background="#0A0D12"
+                  Visibility="{Binding IsMainMenuPreviewMode, Converter={StaticResource BoolToVis}}">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="1280" Height="720" Background="#0A0D12" TextOptions.TextFormattingMode="Ideal">
+                <!-- Real Submenu Geometric Studio Background -->
+                <Image Source="{Binding MenuSubmenuBgPreview}" Width="1280" Height="720"
+                       Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                <!-- Subtle top-left ambient theme glow matching in-game lighting -->
+                <Ellipse Canvas.Left="-120" Canvas.Top="-160" Width="620" Height="420" Opacity="0.09"
+                         Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}">
+                  <Ellipse.Effect>
+                    <BlurEffect Radius="90" />
+                  </Ellipse.Effect>
+                </Ellipse>
+
+                <!-- TOP-LEFT: Football Club Brand Mark (Triangle tinted live with AccentPrimary!) -->
+                <Canvas Canvas.Left="68" Canvas.Top="36">
+                  <Path Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}"
+                        Data="M 0,0 L 21,0 L 18.2,4.8 L 8.2,4.8 L 13.8,14.6 L 11.1,19.4 Z M 23.6,0 L 29.2,0 L 16.4,22.2 L 13.6,17.4 Z" />
+                  <TextBlock Canvas.Left="33" Canvas.Top="-2" Text="FOOTBALL"
+                             FontFamily="Bahnschrift" FontSize="11.5" FontWeight="Bold" FontStyle="Italic"
+                             Foreground="#F5F7FA" />
+                  <TextBlock Canvas.Left="30" Canvas.Top="9" Text="CLUB"
+                             FontFamily="Bahnschrift" FontSize="16" FontWeight="Black" FontStyle="Italic"
+                             Foreground="#FFFFFF" />
+                </Canvas>
+
+                <!-- TOP-RIGHT: PS5 Server Login Pill -->
+                <Border Canvas.Left="874" Canvas.Top="34" Width="338" Height="28"
+                        Background="#58090C11" BorderBrush="#687280" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid Width="17" Height="17" Margin="0,0,8,0">
+                      <Ellipse Stroke="#E5E9F0" StrokeThickness="1.3" />
+                      <Polygon Points="8.5,4.2 13,11.8 4,11.8" Stroke="#E5E9F0" StrokeThickness="1.3" Fill="Transparent" />
+                    </Grid>
+                    <TextBlock Text="{Binding MainMenuServerPrompt}"
+                               FontFamily="Bahnschrift" FontSize="14.5" FontWeight="SemiBold"
+                               Foreground="#F1F5F9" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Border>
+
+                <!-- 5-TAB TOP NAVIGATION BAR (HOME = AccentPrimary!) -->
+                <Grid Canvas.Left="68" Canvas.Top="99" Width="1144" Height="22">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="2" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+
+                  <Border Grid.Column="0" Background="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}">
+                    <TextBlock Text="HOME" FontFamily="Bahnschrift" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{Binding MenuActiveTabTextHex, Converter={StaticResource HexToBrush}}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="2" Background="#9CA3AD">
+                    <TextBlock Text="MATCH" FontFamily="Bahnschrift" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1E242B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="4" Background="#9CA3AD">
+                    <TextBlock Text="COMPETITION" FontFamily="Bahnschrift" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1E242B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="6" Background="#9CA3AD">
+                    <TextBlock Text="FOOTBALL LIFE" FontFamily="Bahnschrift" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1E242B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="8" Background="#9CA3AD">
+                    <TextBlock Text="EXTRAS" FontFamily="Bahnschrift" FontSize="14" FontWeight="SemiBold"
+                               Foreground="#1E242B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+
+                <!-- CARD 1: VERSUS (Focused Dark Card -> Live AccentDeep!) -->
+                <Canvas Canvas.Left="68" Canvas.Top="135" Width="368" Height="461">
+                  <!-- Top Real Exhibition Tile Artwork -->
+                  <Border Canvas.Left="0" Canvas.Top="0" Width="368" Height="162" ClipToBounds="True" Background="#12161E">
+                    <Grid>
+                      <Image Source="{Binding MenuTileVersusPreview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                      <!-- Top-left corner diagonal ribbon (AccentDeep + AccentPrimary edge) -->
+                      <Canvas HorizontalAlignment="Left" VerticalAlignment="Top" Width="46" Height="46">
+                        <Polygon Points="0,0 44,0 0,44" Fill="{Binding AccentDeepHex, Converter={StaticResource HexToBrush}}" />
+                        <Line X1="44" Y1="0" X2="0" Y2="44" Stroke="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" StrokeThickness="2.2" />
+                        <!-- Clock icon -->
+                        <Ellipse Canvas.Left="5" Canvas.Top="5" Width="15" Height="15" Stroke="#FFFFFF" StrokeThickness="1.5" />
+                        <Polyline Points="12.5,8.2 12.5,12.5 15.8,14" Stroke="#FFFFFF" StrokeThickness="1.5" />
+                      </Canvas>
+                    </Grid>
+                  </Border>
+                  <!-- Bottom Card Body (AccentDeep!) -->
+                  <Border Canvas.Left="0" Canvas.Top="162" Width="368" Height="299"
+                          Background="{Binding AccentDeepHex, Converter={StaticResource HexToBrush}}">
+                    <StackPanel Margin="15,12,18,0">
+                      <TextBlock Text="VERSUS" FontFamily="Bahnschrift" FontSize="25" FontWeight="SemiBold"
+                                 Foreground="#FFFFFF" Margin="0,0,60,10" />
+                      <TextBlock Text="Play a single game. Match data will be saved, including a record of your results against other users."
+                                 FontFamily="Bahnschrift" FontSize="14.5" LineHeight="20"
+                                 Foreground="#E2E8F0" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <!-- Mode Circle Badge on Seam -->
+                  <Grid Canvas.Left="307" Canvas.Top="135" Width="52" Height="52">
+                    <Ellipse Fill="#141820" Stroke="#333C4A" StrokeThickness="1.5" />
+                    <Ellipse Width="28" Height="28" Stroke="#F8FAFC" StrokeThickness="1.6" />
+                    <Polygon Points="26,18 31,22 29,28 23,28 21,22" Fill="#F8FAFC" />
+                    <Line X1="26" Y1="12" X2="26" Y2="18" Stroke="#F8FAFC" StrokeThickness="1.4" />
+                    <Line X1="31" Y1="22" X2="38" Y2="20" Stroke="#F8FAFC" StrokeThickness="1.4" />
+                    <Line X1="21" Y1="22" X2="14" Y2="20" Stroke="#F8FAFC" StrokeThickness="1.4" />
+                    <Line X1="29" Y1="28" X2="34" Y2="35" Stroke="#F8FAFC" StrokeThickness="1.4" />
+                    <Line X1="23" Y1="28" X2="18" Y2="35" Stroke="#F8FAFC" StrokeThickness="1.4" />
+                  </Grid>
+                </Canvas>
+
+                <!-- CARD 2: myClub (Primary Accent Card -> Live AccentPrimary!) -->
+                <Canvas Canvas.Left="456" Canvas.Top="135" Width="368" Height="461">
+                  <Border Canvas.Left="0" Canvas.Top="0" Width="368" Height="162" ClipToBounds="True" Background="#12161E">
+                    <Grid>
+                      <Image Source="{Binding MenuTileMyClubPreview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                      <!-- Top-left corner diagonal ribbon -->
+                      <Canvas HorizontalAlignment="Left" VerticalAlignment="Top" Width="46" Height="46">
+                        <Polygon Points="0,0 44,0 0,44" Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" />
+                        <Line X1="44" Y1="0" X2="0" Y2="44" Stroke="#D0FFFFFF" StrokeThickness="1.6" />
+                        <!-- Pin icon -->
+                        <Path Data="M 10,6 L 15,6 L 14,11 L 16,13 L 13,13 L 12.5,18 L 12,13 L 9,13 L 11,11 Z"
+                              Fill="#FFFFFF" />
+                      </Canvas>
+                    </Grid>
+                  </Border>
+                  <Border Canvas.Left="0" Canvas.Top="162" Width="368" Height="299"
+                          Background="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}">
+                    <StackPanel Margin="15,12,18,0">
+                      <TextBlock Text="myClub" FontFamily="Bahnschrift" FontSize="25" FontWeight="SemiBold"
+                                 Foreground="{Binding MenuPrimaryCardTitleHex, Converter={StaticResource HexToBrush}}" Margin="0,0,60,10" />
+                      <TextBlock Text="Build yourself an all-conquering team and take on all comers both human and COM."
+                                 FontFamily="Bahnschrift" FontSize="14.5" LineHeight="20"
+                                 Foreground="{Binding MenuPrimaryCardDescHex, Converter={StaticResource HexToBrush}}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <!-- myClub Shield Badge -->
+                  <Grid Canvas.Left="307" Canvas.Top="135" Width="52" Height="52">
+                    <Ellipse Fill="#141820" Stroke="#333C4A" StrokeThickness="1.5" />
+                    <Path Data="M 14,14 L 38,14 L 38,29 L 26,38 L 14,29 Z" Stroke="#F8FAFC" StrokeThickness="1.5" Fill="Transparent" />
+                    <TextBlock Text="myClub" FontFamily="Bahnschrift" FontSize="8.5" FontWeight="Bold" Foreground="#F8FAFC"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
+                  </Grid>
+                </Canvas>
+
+                <!-- CARD 3: TRAINING (Primary Accent Card -> Live AccentPrimary!) -->
+                <Canvas Canvas.Left="844" Canvas.Top="135" Width="368" Height="461">
+                  <Border Canvas.Left="0" Canvas.Top="0" Width="368" Height="162" ClipToBounds="True" Background="#12161E">
+                    <Grid>
+                      <Image Source="{Binding MenuTileTrainingPreview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                      <!-- Top-left corner diagonal ribbon -->
+                      <Canvas HorizontalAlignment="Left" VerticalAlignment="Top" Width="46" Height="46">
+                        <Polygon Points="0,0 44,0 0,44" Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" />
+                        <Line X1="44" Y1="0" X2="0" Y2="44" Stroke="#D0FFFFFF" StrokeThickness="1.6" />
+                        <!-- Star/badge icon -->
+                        <Polygon Points="12,5 13.7,9.2 18,9.6 14.7,12.4 15.8,16.8 12,14.4 8.2,16.8 9.3,12.4 6,9.6 10.3,9.2" Fill="#FFFFFF" />
+                      </Canvas>
+                    </Grid>
+                  </Border>
+                  <Border Canvas.Left="0" Canvas.Top="162" Width="368" Height="299"
+                          Background="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}">
+                    <StackPanel Margin="15,12,18,0">
+                      <TextBlock Text="TRAINING" FontFamily="Bahnschrift" FontSize="25" FontWeight="SemiBold"
+                                 Foreground="{Binding MenuPrimaryCardTitleHex, Converter={StaticResource HexToBrush}}" Margin="0,0,60,10" />
+                      <TextBlock Text="Familiarise yourself with the game's controls."
+                                 FontFamily="Bahnschrift" FontSize="14.5" LineHeight="20"
+                                 Foreground="{Binding MenuPrimaryCardDescHex, Converter={StaticResource HexToBrush}}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Border>
+                  <!-- Training Cone Badge -->
+                  <Grid Canvas.Left="307" Canvas.Top="135" Width="52" Height="52">
+                    <Ellipse Fill="#141820" Stroke="#333C4A" StrokeThickness="1.5" />
+                    <Polygon Points="26,13 33,34 19,34" Fill="#F8FAFC" />
+                    <Rectangle Width="22" Height="3.2" Fill="#F8FAFC" VerticalAlignment="Top" Margin="0,34,0,0" RadiusX="1.2" RadiusY="1.2" />
+                  </Grid>
+                </Canvas>
+
+                <!-- BOTTOM TICKER BAR -->
+                <TextBlock Canvas.Left="68" Canvas.Top="618" Width="1144" TextTrimming="CharacterEllipsis"
+                           FontFamily="Bahnschrift" FontSize="15.5" Foreground="#E6ECF2"
+                           Text="Use the EXTRAS tab to apply the latest Live Update transfer info to your edited data.      •  If you're having trouble winning, Training mode is the place for you." />
+
+                <!-- BOTTOM PS5 DUALSENSE MONOCHROME PROMPT BAR -->
+                <StackPanel Canvas.Left="104" Canvas.Top="664" Orientation="Horizontal" VerticalAlignment="Center">
+                  <!-- Help -->
+                  <Ellipse Width="12" Height="12" Stroke="#E2E8F0" StrokeThickness="1.4" Margin="0,0,7,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Help" FontFamily="Bahnschrift" FontSize="16" Foreground="#F1F5F9" Margin="0,0,22,0" VerticalAlignment="Center" />
+                  <!-- Cross Confirm -->
+                  <Grid Width="20" Height="20" Margin="0,0,7,0">
+                    <Ellipse Stroke="#E2E8F0" StrokeThickness="1.4" />
+                    <Line X1="6" Y1="6" X2="14" Y2="14" Stroke="#E2E8F0" StrokeThickness="1.5" />
+                    <Line X1="14" Y1="6" X2="6" Y2="14" Stroke="#E2E8F0" StrokeThickness="1.5" />
+                  </Grid>
+                  <TextBlock Text="Confirm" FontFamily="Bahnschrift" FontSize="16" Foreground="#F1F5F9" Margin="0,0,22,0" VerticalAlignment="Center" />
+                  <!-- Square History -->
+                  <Grid Width="20" Height="20" Margin="0,0,7,0">
+                    <Ellipse Stroke="#E2E8F0" StrokeThickness="1.4" />
+                    <Rectangle Width="8" Height="8" Stroke="#E2E8F0" StrokeThickness="1.4" />
+                  </Grid>
+                  <TextBlock Text="History" FontFamily="Bahnschrift" FontSize="16" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                </StackPanel>
+              </Canvas>
+            </Viewbox>
+          </Border>
+
+          <!-- MODE 1: 1:1 AUTHENTIC PES 2017 TITLE SCREEN PREVIEW (1280x720) -->
+          <Border CornerRadius="8" ClipToBounds="True" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" Background="#0A0D12"
+                  Visibility="{Binding IsTitleScreenPreviewMode, Converter={StaticResource BoolToVis}}">
             <Viewbox Stretch="Uniform">
               <Canvas Width="1280" Height="720" Background="#0A0D12" TextOptions.TextFormattingMode="Ideal">
                 <Image Source="{Binding TitleScreenBgPreview}" Width="1280" Height="720"
@@ -133,7 +430,13 @@
               </Canvas>
             </Viewbox>
           </Border>
-          <TextBlock Text="{Binding [LblTitlePreviewCaption], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnMutedText}" Margin="2,10,0,0" />
+
+          <TextBlock Text="{Binding [LblMainMenuPreviewCaption], Source={x:Static loc:Loc.Instance}}"
+                     Visibility="{Binding IsMainMenuPreviewMode, Converter={StaticResource BoolToVis}}"
+                     Style="{StaticResource ShadcnMutedText}" Margin="2,10,0,0" />
+          <TextBlock Text="{Binding [LblTitlePreviewCaption], Source={x:Static loc:Loc.Instance}}"
+                     Visibility="{Binding IsTitleScreenPreviewMode, Converter={StaticResource BoolToVis}}"
+                     Style="{StaticResource ShadcnMutedText}" Margin="2,10,0,0" />
         </StackPanel>
       </ScrollViewer>
 
@@ -143,36 +446,36 @@
           <StackPanel>
             <TextBlock Text="{Binding [LblAccentPresets], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnSectionTitle}" Margin="0,0,0,10" />
 
-            <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding GreenPresetTag}" Margin="0,0,0,7"
-                    Command="{Binding SelectPresetCommand}" CommandParameter="FC_Green">
-              <DockPanel LastChildFill="True">
-                <Ellipse Width="10" Height="10" Fill="#11E86A" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBlock Text="#11E86A" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-                <TextBlock Text="Football Club Green" FontWeight="Medium" FontSize="12.5" />
-              </DockPanel>
-            </Button>
+            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Margin="0,0,0,14">
+              <ItemsControl ItemsSource="{Binding ThemePresets}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding ActiveTag}" Margin="0,0,0,6"
+                            Command="{Binding DataContext.SelectPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Id}">
+                      <DockPanel LastChildFill="True">
+                        <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center"
+                                 Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding AccentPrimaryHex}" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
+                          <Button Command="{Binding DataContext.DeleteCustomPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  CommandParameter="{Binding}"
+                                  Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}"
+                                  Width="20" Height="20" Margin="6,0,0,0" Cursor="Hand" BorderThickness="0" Background="Transparent">
+                            <ui:SymbolIcon Symbol="Delete16" FontSize="12" Foreground="#F87171" />
+                          </Button>
+                        </StackPanel>
+                        <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
 
-            <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding CyanPresetTag}" Margin="0,0,0,7"
-                    Command="{Binding SelectPresetCommand}" CommandParameter="FC_Cyan">
-              <DockPanel LastChildFill="True">
-                <Ellipse Width="10" Height="10" Fill="#14D8E8" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBlock Text="#14D8E8" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-                <TextBlock Text="Broadcast Cyan" FontWeight="Medium" FontSize="12.5" />
-              </DockPanel>
-            </Button>
-
-            <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding GoldPresetTag}" Margin="0,0,0,14"
-                    Command="{Binding SelectPresetCommand}" CommandParameter="FC_Gold">
-              <DockPanel LastChildFill="True">
-                <Ellipse Width="10" Height="10" Fill="#F2C438" Margin="0,0,10,0" VerticalAlignment="Center" />
-                <TextBlock Text="#F2C438" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-                <TextBlock Text="Ultimate Gold" FontWeight="Medium" FontSize="12.5" />
-              </DockPanel>
-            </Button>
-
-            <!-- Custom Hex Swatch + Quick Color Chips -->
+            <!-- Custom Hex Swatch + Save Custom Named Preset -->
             <TextBlock Text="{Binding [LblCustomHex], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnLabel}" />
-            <DockPanel Margin="0,0,0,18">
+            <DockPanel Margin="0,0,0,8">
               <Border Width="32" Height="32" CornerRadius="6" Margin="0,0,8,0"
                       Background="{Binding CustomHexInput, Converter={StaticResource HexToBrush}}"
                       BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" />
@@ -181,6 +484,14 @@
                       Command="{Binding ApplyCustomHexCommand}" />
               <TextBox Style="{StaticResource ShadcnTextBox}" Text="{Binding CustomHexInput, UpdateSourceTrigger=PropertyChanged}"
                        FontFamily="Cascadia Code, Consolas" />
+            </DockPanel>
+
+            <DockPanel Margin="0,0,0,18">
+              <Button DockPanel.Dock="Right" Style="{StaticResource ShadcnOutlineButton}" Margin="8,0,0,0"
+                      Content="{Binding [BtnSavePreset], Source={x:Static loc:Loc.Instance}}"
+                      Command="{Binding SaveCustomPresetCommand}" />
+              <TextBox Style="{StaticResource ShadcnTextBox}" Text="{Binding CustomPresetNameInput, UpdateSourceTrigger=PropertyChanged}"
+                       Tag="{Binding [PlaceholderPresetName], Source={x:Static loc:Loc.Instance}}" />
             </DockPanel>
 
             <Rectangle Height="1" Fill="{StaticResource ShadcnBorder}" Margin="0,0,0,18" />

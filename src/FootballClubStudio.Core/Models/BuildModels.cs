@@ -13,7 +13,8 @@ public enum DirtyAssetFlags
     MenuSfx             = 1 << 6,
     Videos              = 1 << 7,
     TransitionWipe      = 1 << 8,
-    FullRebuild         = 1 << 9
+    FullRebuild         = 1 << 9,
+    MatchBalls          = 1 << 10
 }
 
 public sealed class BuildRequest
@@ -24,6 +25,7 @@ public sealed class BuildRequest
     public string TvBug { get; set; } = "PESN";
     public string ScoreboardPresetId { get; set; } = "fc_stacked";
     public string TransitionPresetId { get; set; } = "fc_ribbon";
+    public string SfxProfile { get; set; } = "pes2006";
     public bool SkipMenuSfx { get; set; } = false;
     public bool RebuildVideos { get; set; } = false;
     public bool GeneratePreview { get; set; } = false;

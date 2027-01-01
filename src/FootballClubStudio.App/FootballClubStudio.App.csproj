@@ -9,7 +9,7 @@
     <RootNamespace>FootballClubStudio.App</RootNamespace>
     <AssemblyName>FootballClubStudio</AssemblyName>
     <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Football Club Studio</Product>
     <Company>TheHasCraft</Company>
     <Copyright>© TheHasCraft</Copyright>

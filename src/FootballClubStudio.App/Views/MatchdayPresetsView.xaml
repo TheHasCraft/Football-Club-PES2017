@@ -68,6 +68,33 @@
                 </Style>
               </Button.Style>
             </Button>
+
+            <Button Content="{Binding [TabMatchBalls], Source={x:Static loc:Loc.Instance}}"
+                    Command="{Binding SelectMatchdaySubTabCommand}" CommandParameter="2"
+                    Padding="13,5" FontSize="12" FontWeight="Medium" Cursor="Hand" BorderThickness="0">
+              <Button.Style>
+                <Style TargetType="Button">
+                  <Setter Property="Background" Value="Transparent" />
+                  <Setter Property="Foreground" Value="{StaticResource ShadcnMutedFg}" />
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsMatchBallsSubTab}" Value="True">
+                      <Setter Property="Background" Value="{StaticResource ShadcnBg}" />
+                      <Setter Property="Foreground" Value="{StaticResource ShadcnFg}" />
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+            </Button>
           </StackPanel>
         </Border>
 
@@ -250,6 +277,39 @@
               </Border>
             </Grid>
           </Border>
+
+          <!-- TAB 2: CUSTOM MATCH BALLS STAGE (3D-LIT MENU THUMBNAIL + 2D TEXTURE MAP) -->
+          <StackPanel Visibility="{Binding IsMatchBallsSubTab, Converter={StaticResource BoolToVis}}">
+            <Border CornerRadius="8" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" Padding="32,28" Margin="0,0,0,14">
+              <Border.Background>
+                <RadialGradientBrush Center="0.5,0.45" RadiusX="0.65" RadiusY="0.72">
+                  <GradientStop Color="#161C26" Offset="0" />
+                  <GradientStop Color="#080A0E" Offset="1" />
+                </RadialGradientBrush>
+              </Border.Background>
+              <StackPanel HorizontalAlignment="Center">
+                <Image Source="{Binding SelectedMatchBall.SpherePreview}" Width="220" Height="220" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedMatchBall.DisplayName}" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{StaticResource ShadcnFg}" HorizontalAlignment="Center" Margin="0,12,0,2" />
+                <TextBlock Text="{Binding SelectedMatchBall.SlotDetail}" Style="{StaticResource ShadcnMono}"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ShadcnCardBorder}" Padding="16,14">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="76" Height="76" CornerRadius="6" ClipToBounds="True" Background="#07080B"
+                        BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1" Margin="0,0,14,0">
+                  <Image Source="{Binding SelectedMatchBall.FlatTexturePreview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding [LblBallMapTitle], Source={x:Static loc:Loc.Instance}}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource ShadcnFg}" Margin="0,0,0,4" />
+                  <TextBlock Text="{Binding [LblBallMapHint], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnMutedText}" FontSize="11.5" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
 
@@ -381,6 +441,10 @@
                   </ScrollViewer>
 
                   <Button Style="{StaticResource ShadcnOutlineButton}" Padding="8,5" Margin="0,6,0,0" FontSize="11"
+                          Content="{Binding [BtnImportWipe], Source={x:Static loc:Loc.Instance}}"
+                          Command="{Binding ImportCustomWipeCommand}" />
+
+                  <Button Style="{StaticResource ShadcnOutlineButton}" Padding="8,5" Margin="0,6,0,0" FontSize="11"
                           Content="{Binding [BtnResetPackWipe], Source={x:Static loc:Loc.Instance}}"
                           Command="{Binding ResetTransitionToPackDefaultCommand}"
                           Visibility="{Binding IsTransitionOverridden, Converter={StaticResource BoolToVis}}" />
@@ -424,6 +488,52 @@
             <Button Style="{StaticResource ShadcnPrimaryButton}"
                     Content="{Binding [BtnCompileCard], Source={x:Static loc:Loc.Instance}}"
                     Command="{Binding RunPlayerCardQuickBuildCommand}"
+                    IsEnabled="{Binding IsBuilding, Converter={StaticResource InvBool}}" />
+          </StackPanel>
+
+          <!-- TAB 2 INSPECTOR: MATCH BALLS (3D TEXTURE + 2D MENU THUMBNAIL) -->
+          <StackPanel Visibility="{Binding IsMatchBallsSubTab, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding [TabMatchBalls], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnSectionTitle}" Margin="0,0,0,12" />
+
+            <ItemsControl ItemsSource="{Binding MatchBallSlots}" Margin="0,0,0,16">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding ActiveTag}" Margin="0,0,0,7"
+                          Command="{Binding DataContext.SelectMatchBallCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding}">
+                    <DockPanel LastChildFill="True">
+                      <Image Source="{Binding SpherePreview}" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"
+                             RenderOptions.BitmapScalingMode="HighQuality" />
+                      <Border DockPanel.Dock="Right" Background="#FAFAFA" CornerRadius="4" Padding="6,2" VerticalAlignment="Center"
+                              Visibility="{Binding HasAnyOverride, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding [BadgeCustom], Source={x:Static loc:Loc.Instance}}" Foreground="#09090B" FontSize="10" FontWeight="SemiBold" />
+                      </Border>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding SlotDetail}" Style="{StaticResource ShadcnMutedText}" FontSize="11" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Style="{StaticResource ShadcnOutlineButton}" Margin="0,0,0,8"
+                    Content="{Binding [BtnUploadBallTex], Source={x:Static loc:Loc.Instance}}"
+                    Command="{Binding UploadCustomBallTextureCommand}" />
+            <Button Style="{StaticResource ShadcnOutlineButton}" Margin="0,0,0,8"
+                    Content="{Binding [BtnUploadBallThumb], Source={x:Static loc:Loc.Instance}}"
+                    Command="{Binding UploadCustomBallThumbCommand}" />
+            <Button Style="{StaticResource ShadcnGhostButton}" Margin="0,0,0,16"
+                    Content="{Binding [BtnResetDefault], Source={x:Static loc:Loc.Instance}}"
+                    Command="{Binding ResetSelectedBallCommand}"
+                    IsEnabled="{Binding SelectedMatchBall.HasAnyOverride}" />
+
+            <Rectangle Height="1" Fill="{StaticResource ShadcnBorder}" Margin="0,0,0,16" />
+
+            <Button Style="{StaticResource ShadcnPrimaryButton}"
+                    Content="{Binding [BtnApplyBalls], Source={x:Static loc:Loc.Instance}}"
+                    Command="{Binding RunBallsQuickBuildCommand}"
                     IsEnabled="{Binding IsBuilding, Converter={StaticResource InvBool}}" />
           </StackPanel>
         </Grid>

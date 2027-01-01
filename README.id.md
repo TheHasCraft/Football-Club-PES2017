@@ -1,5 +1,4 @@
 <p align="center">
-  <img src="docs/images/monogram.png" alt="FC" width="110"><br><br>
   <img src="docs/images/brand-lockup.png" alt="Football Club" width="440">
 </p>
 
@@ -17,7 +16,7 @@
   <a href="README.md">English</a> | <strong>Bahasa Indonesia</strong>
 </p>
 
-**Football Club** adalah proyek perombakan total antarmuka (*UI overhaul*) berbasis **Pure-CPK** sekaligus aplikasi desktop Windows native untuk **Pro Evolution Soccer 2017**. Proyek ini memadukan desain siaran TV & menu modern dengan **Football Club Studio** — aplikasi desktop murni C# WPF (`.NET 8`) yang menyediakan pratinjau scoreboard in-game 1:1 asli, **Paket Siaran 1-Klik (*Broadcast Packs*)**, editor *focal-point* untuk 41 menu tile, pemutar video 16:9 bawaan, serta manajer urutan `DpFileList.bin`.
+**Football Club** adalah proyek perombakan total antarmuka (_UI overhaul_) berbasis **Pure-CPK** sekaligus aplikasi desktop Windows native untuk **Pro Evolution Soccer 2017**. Proyek ini memadukan desain siaran TV & menu modern dengan **Football Club Studio** — aplikasi desktop murni C# WPF (`.NET 8`) yang menyediakan pratinjau langsung 1:1 Menu Utama & Scoreboard in-game, **Paket Siaran 1-Klik (_Broadcast Packs_)**, editor _focal-point_ untuk 41 menu tile, Studio Bola 3D dengan rasterizer asli `ball.model` Fox Engine, efek suara menu **PES 2006 Classic / PS5**, pemutar video 16:9 bawaan, serta manajer upload `.cpk` & `DpFileList.bin` setara _DpFileList Generator_.
 
 > **Tidak ada file game asli Konami yang disertakan.** Anda memerlukan instalasi Pro Evolution Soccer 2017 milik sendiri (folder `Data\` hanya dibaca tanpa pernah diubah, dan `PES2017.exe` tidak pernah di-patch).
 > Proyek ini merupakan mod komunitas dan aplikasi studio independen karya **TheHasCraft**, tidak berafiliasi dengan maupun disponsori oleh Konami Digital Entertainment.
@@ -45,13 +44,13 @@
 
 ## Persyaratan Sistem
 
-| | Studio Portable (Pemakaian Harian) | Rebuild Penuh / Encode Video / Developer |
-|---|---|---|
-| **Sistem Operasi** | Windows 10 (1903+) atau Windows 11, 64-bit | Windows 10/11, 64-bit |
-| **Game** | Pro Evolution Soccer 2017 (`Data\` & `download\`) | Pro Evolution Soccer 2017 (`Data\` & `download\`) |
-| **.NET Runtime** | **Tidak diperlukan** (*self-contained portable EXE*) | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) |
-| **Node.js** | Hanya perlu untuk rebuild penuh & patch warna | Node.js v18+ (`node` di `PATH`) |
-| **FFmpeg** | Hanya perlu untuk encode video & preview wipe | FFmpeg (`ffmpeg` di `PATH`) |
+|                    | Studio Portable (Pemakaian Harian)                   | Rebuild Penuh / Encode Video / Developer                       |
+| ------------------ | ---------------------------------------------------- | -------------------------------------------------------------- |
+| **Sistem Operasi** | Windows 10 (1903+) atau Windows 11, 64-bit           | Windows 10/11, 64-bit                                          |
+| **Game**           | Pro Evolution Soccer 2017 (`Data\` & `download\`)    | Pro Evolution Soccer 2017 (`Data\` & `download\`)              |
+| **.NET Runtime**   | **Tidak diperlukan** (_self-contained portable EXE_) | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) |
+| **Node.js**        | Hanya perlu untuk rebuild penuh & patch warna        | Node.js v18+ (`node` di `PATH`)                                |
+| **FFmpeg**         | Hanya perlu untuk encode video & preview wipe        | FFmpeg (`ffmpeg` di `PATH`)                                    |
 
 **Smart Native Fast-Path:** Mengganti Paket Siaran liga impor, menukar Transisi Replay, mengatur `Hide Version 1.04.01`, memperbarui teks brand, mengemas `FootballClub_UI_Mod.cpk`, dan memperbaiki `DpFileList.bin` berjalan **100% native di C#** dalam waktu ~2–4 detik.
 
@@ -61,35 +60,37 @@
 
 Untuk pengalaman bermain paling lengkap (transfer musim terbaru, liga berlisensi, jersey, dan emblem klub resmi), sangat disarankan memasang patch database pihak ketiga terlebih dahulu sebelum memasang Football Club:
 
-| Komponen | Fungsi | Status | Sumber Resmi |
-|---|---|---|---|
-| **Pro Evolution Soccer 2017** | Game utama (`Data\` & `download\`) | Wajib | Instalasi PES 2017 milik sendiri |
-| **T99 Patch** *(karya Tauvic99)* | Update skuad, transfer, liga, kit, emblem & database | Opsional *(Direkomendasikan)* | **[tauvic99.com](https://tauvic99.com/)** |
-| **Stadium Pack / Kit Pack** | Tambahan stadion & jersey musiman | Opsional | Rilis komunitas PES 2017 |
+| Komponen                         | Fungsi                                               | Status                        | Sumber Resmi                              |
+| -------------------------------- | ---------------------------------------------------- | ----------------------------- | ----------------------------------------- |
+| **Pro Evolution Soccer 2017**    | Game utama (`Data\` & `download\`)                   | Wajib                         | Instalasi PES 2017 milik sendiri          |
+| **T99 Patch** _(karya Tauvic99)_ | Update skuad, transfer, liga, kit, emblem & database | Opsional _(Direkomendasikan)_ | **[tauvic99.com](https://tauvic99.com/)** |
+| **Stadium Pack / Kit Pack**      | Tambahan stadion & jersey musiman                    | Opsional                      | Rilis komunitas PES 2017                  |
 
 > **Catatan Pihak Ketiga:** **T99 Patch** adalah patch pihak ketiga independen karya **Tauvic99** dan **tidak** dibundel di dalam repository ini. Silakan unduh langsung melalui situs resminya di **[https://tauvic99.com/](https://tauvic99.com/)**.
 
 ## Unduh & Mulai Cepat
 
-1. *(Opsional, direkomendasikan)* Pasang **T99 Patch** dari **[tauvic99.com](https://tauvic99.com/)** terlebih dahulu jika menginginkan update skuad, transfer, dan kit terbaru.
-2. Unduh `FootballClubStudio-v1.0.0-win-x64.zip` dari halaman [Releases](https://github.com/TheHasCraft/Football-Club-PES2017/releases/latest).
+1. _(Opsional, direkomendasikan)_ Pasang **T99 Patch** dari **[tauvic99.com](https://tauvic99.com/)** terlebih dahulu jika menginginkan update skuad, transfer, dan kit terbaru.
+2. Unduh `FootballClubStudio-v1.1.0-win-x64.zip` dari halaman [Releases](https://github.com/TheHasCraft/Football-Club-PES2017/releases/latest).
 3. Ekstrak seluruh isi ZIP ke folder pilihan Anda (misalnya `D:\Games\FootballClubStudio`). Jangan dijalankan langsung dari dalam ZIP.
-4. Buka **`FootballClubStudio.exe`**. Jika Windows menampilkan peringatan *"Windows protected your PC"*, klik **More info** → **Run anyway** (rilis open-source ini belum menggunakan sertifikat *code-signing* komersial).
+4. Buka **`FootballClubStudio.exe`**. Jika Windows menampilkan peringatan _"Windows protected your PC"_, klik **More info** → **Run anyway** (rilis open-source ini belum menggunakan sertifikat _code-signing_ komersial).
 5. Di tab **Ringkasan (Overview)**, pastikan lokasi **Folder PES 2017** sudah terdeteksi otomatis (atau klik **Pilih…** untuk mengarahkannya).
-6. Kustomisasi palet warna, gambar utama, **Paket Siaran** (*Scoreboard + Live TV + Transisi Replay*), atau video pembuka sesuai selera.
+6. Kustomisasi palet warna, gambar utama, **Paket Siaran** (_Scoreboard + Live TV + Transisi Replay_), atau video pembuka sesuai selera.
 7. Klik **Build Mod** (atau **Rebuild Penuh** untuk pemasangan pertama kali), lalu pastikan di tab **Deploy & Urutan** bahwa `FootballClub_UI_Mod.cpk` berada di posisi paling bawah (klik **Perbaiki Urutan** jika perlu).
 8. Jalankan PES 2017 dan pastikan menu **Match Screen Settings → Time & Score = ON**.
 
 ## Galeri Studio
 
-### Paket Siaran 1-Klik & 10 Watermark Live TV
-Satu klik memilih **Scoreboard + Transisi Replay (`.usm`) yang serasi**. Saat memilih **Football Club Official**, tersedia 10 pilihan watermark siaran TV (`PESN`, `FC`, `beIN SPORTS`, `ESPN`, `Sky Sports`, `TNT SPORTS`, `INDOSIAR`, `DAZN`, `Custom PNG`, `Off`).
+### Paket Siaran 1-Klik & 10 Watermark Live TV Otentik
+
+Satu klik memilih **Scoreboard + Transisi Replay 60fps (`.usm`) yang serasi** (termasuk transisi khusus **BRI Super League** + importer transisi `.usm` / `.mp4` kustom). Saat memilih **Football Club Official**, tersedia 10 pilihan watermark siaran TV (`PESN`, `FC`, `beIN SPORTS`, `ESPN`, `Sky Sports`, `TNT SPORTS`, `INDOSIAR`, `DAZN`, `Custom PNG`, `Off`) yang memakai master grafis identik 1:1 antara pratinjau Studio dan tekstur in-game.
 
 <p align="center">
   <img src="docs/images/studio-matchday-fc.png" alt="Paket Siaran Football Club Official dengan 10 Watermark Live TV" width="820">
 </p>
 
 ### Renderer Pratinjau Scoreboard PES 2017 Asli (1:1)
+
 Setiap papan skor liga impor (Premier League, UEFA Champions League, LaLiga, Serie A, Bundesliga, Ligue 1, BRI Super League, Piala Indonesia, Piala Presiden, maupun `.zip` Sider milik Anda sendiri) didekode langsung di C# dari biner asli `game2dPes.bin` (`TXP2` + `NAMP` + `AFP[5]` + `GE2D`) di atas lapangan stadion 16:9.
 
 <p align="center">
@@ -97,7 +98,8 @@ Setiap papan skor liga impor (Premier League, UEFA Champions League, LaLiga, Ser
 </p>
 
 ### Pemutar Video 16:9 Native & Pratinjau Potongan Trim
-Putar langsung **Video Intro Utama** dan **Opening Splash** di dalam Studio lengkap dengan Play/Pause, *timeline scrubber*, tombol Mute, dan **`Pratinjau Potongan` (*Preview Trim*)** sebelum di-encode ke `.usm`.
+
+Putar langsung **Video Intro Utama** dan **Opening Splash** di dalam Studio lengkap dengan Play/Pause, _timeline scrubber_, tombol Mute, dan **`Pratinjau Potongan` (_Preview Trim_)** sebelum di-encode ke `.usm`.
 
 <p align="center">
   <img src="docs/images/studio-video-player.png" alt="Pemutar Video 16:9 bawaan di halaman Video dan Audio" width="820">
@@ -105,14 +107,16 @@ Putar langsung **Video Intro Utama** dan **Opening Splash** di dalam Studio leng
 
 ## Fitur yang Tersedia
 
-- **Arsitektur Pure-CPK (`FootballClub_UI_Mod.cpk`, 558 file):** Tidak pernah menyentuh `PES2017.exe` maupun folder `Data\` asli.
+- **Arsitektur Pure-CPK (`FootballClub_UI_Mod.cpk`, 561 file):** Tidak pernah menyentuh `PES2017.exe` maupun folder `Data\` asli.
 - **Identitas Brand Penuh:** Rebrand teks menu & title screen menjadi **Football Club** + **© TheHasCraft**, lengkap dengan saklar menyembunyikan teks `Version 1.04.01`.
-- **Paket Siaran Terpadu (*Unified Broadcast Packs*):** 10 paket siap pakai + importer Sider `.zip` aman dengan filter *allowlist* ketat dan deduplikasi otomatis SHA256. Detail di [docs/BROADCAST_PACKS.md](docs/BROADCAST_PACKS.md).
-- **41 Menu Tile & Gambar Inti:** Ganti gambar via *drag-and-drop* + slider posisi fokus (*crop*) horizontal & vertikal real-time.
-- **Kartu Pemain *Ultimate Shield*:** Bingkai 3D Gold Shield lengkap dengan pratinjau langsung OVR/Posisi/Nama.
-- **Tipografi Modern & Kontrol:** Font *Bahnschrift* tajam, 20 ikon menu Pre-Match/Pause, tombol PlayStation 5 DualSense, dan efek suara menu Football Club / PS5 opsional.
-- **Profil Tema & Warna Kustom:** Beralih cepat antara *Football Club Green*, *Broadcast Cyan*, *Ultimate Gold*, warna Hex kustom, serta tombol 1-klik *Selaraskan Warna Menu* mengikuti warna liga.
-- **Multi-Bahasa & UI Modern:** Dropdown bahasa (`Bahasa Indonesia` / `English`), titlebar simetris, dan *floating toast* otomatis menutup.
+- **Pratinjau Langsung 1:1 Menu Utama & 9 Profil Palet Warna:** Lihat langsung perubahan palet warna secara _real-time_ pada pratinjau **Menu Utama PES 2017 (`HOME`: `VERSUS`, `myClub`, `TRAINING`)** lengkap dengan switcher cepat `Menu Utama | Title Screen`. Tersedia 9 preset warna terkurasi (_Football Club Green_, _Broadcast Cyan_, _Ultimate Gold_, _Champions Blue_, _Premier Violet_, _LaLiga Coral_, _Derby Crimson_, _Volta Amber_, _Platinum Mono_), warna Hex kustom, Simpan/Hapus preset kustom bernamamu sendiri, serta tombol 1-klik _Selaraskan Warna Menu_.
+- **Paket Siaran Terpadu & Watermark TV Otentik:** 10 paket siap pakai (termasuk scoreboard _Piala Indonesia_ & _Piala Presiden_ yang sudah diratakan tepat di titik tengah layar serta transisi 60fps _BRI Super League_ resmi), 6 watermark TV otentik (`Indosiar`, `beIN SPORTS`, `ESPN`, `Sky Sports`, `TNT SPORTS`, `DAZN`) + Custom PNG, importer transisi `.usm`/`.mp4` kustom, dan importer Sider `.zip` aman dengan filter _allowlist_ ketat & deduplikasi SHA256. Detail di [docs/BROADCAST_PACKS.md](docs/BROADCAST_PACKS.md).
+- **Studio Bola 3D & Rasterizer Asli `ball.model` Fox Engine:** Kustomisasi `ball018` (Bola Resmi Utama), `ball016` (Bola Pro Modern), dan `ball000` (Bola Klasik 32-Panel) dengan desain bersih Football Club atau unggah tekstur bola 3D / foto menu 2D milik sendiri. Rasterizer mesh 3D **2×-SSAA `ball.model` Fox Engine** otomatis merender thumbnail menu 2D `256×256` DXT3 yang 100% akurat sesuai UV mesh asli PES 2017.
+- **41 Menu Tile & Gambar Inti:** Ganti gambar via _drag-and-drop_ + slider posisi fokus (_crop_) horizontal & vertikal real-time.
+- **Kartu Pemain _Ultimate Shield_:** Bingkai 3D Gold Shield lengkap dengan pratinjau langsung OVR/Posisi/Nama.
+- **Tipografi Modern, Tombol PS5 & SFX Menu PES 2006 / PS5:** Font _Bahnschrift_ tajam, 20 ikon menu Pre-Match/Pause, tombol PlayStation 5 DualSense, serta pemilih 3 profil suara menu (**PES 2006 Classic** retro metalik, **Football Club / PS5**, **PES 2017 Original**) + dukungan override file `.wav`/`.mp3` kustom.
+- **Manajer CPK & Load Order ala _DpFileList Generator 1.3_:** Unggah `.cpk` (_drag-and-drop_ / multi-file, mode Salin atau Pindah) dengan proteksi panjang nama 31 karakter, pemilih versi DLC (`No DLC` – `DLC 3.0`), Pilih/Batal Semua, hapus `.cpk` per baris, dan 1-klik **Perbaiki Urutan (Auto-Fix)**.
+- **Multi-Bahasa & UI Modern:** Dropdown bahasa (`Bahasa Indonesia` / `English`), titlebar simetris, dan _floating toast_ otomatis menutup.
 
 ## Kompatibilitas T99 Patch & Urutan Load Order
 
@@ -122,18 +126,18 @@ Panduan lengkap tersedia di [docs/T99_COMPATIBILITY.md](docs/T99_COMPATIBILITY.m
 
 ## Pemecahan Masalah (Troubleshooting)
 
-| Gejala | Solusi Cepat |
-|---|---|
-| Scoreboard tidak muncul saat bermain | Di dalam PES 2017 buka **Match Screen Settings → Time & Score = ON**. |
+| Gejala                                   | Solusi Cepat                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Scoreboard tidak muncul saat bermain     | Di dalam PES 2017 buka **Match Screen Settings → Time & Score = ON**.                                              |
 | Tampilan lama masih muncul setelah build | Buka **Deploy & Urutan → Perbaiki Urutan → Simpan Urutan** (pastikan `FootballClub_UI_Mod.cpk` di baris terbawah). |
-| Gagal menimpa file CPK saat build | Tutup game PES 2017 terlebih dahulu sebelum menekan **Build Mod**. |
-| Peringatan Windows SmartScreen | Klik **More info → Run anyway** (aplikasi open-source tanpa *code-signing* komersial). |
+| Gagal menimpa file CPK saat build        | Tutup game PES 2017 terlebih dahulu sebelum menekan **Build Mod**.                                                 |
+| Peringatan Windows SmartScreen           | Klik **More info → Run anyway** (aplikasi open-source tanpa _code-signing_ komersial).                             |
 
 Panduan pemecahan masalah lengkap: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Melaporkan Bug
 
-Menemukan bug atau ingin mengusulkan fitur baru? Buat tiket melalui halaman [Issues](https://github.com/TheHasCraft/Football-Club-PES2017/issues/new/choose) dan sertakan log dari *Build Console* atau tangkapan layar.
+Menemukan bug atau ingin mengusulkan fitur baru? Buat tiket melalui halaman [Issues](https://github.com/TheHasCraft/Football-Club-PES2017/issues/new/choose) dan sertakan log dari _Build Console_ atau tangkapan layar.
 
 ## Build dari Source Code
 
@@ -148,7 +152,7 @@ dotnet build .\src\FootballClubStudio.sln -c Release
 .\src\FootballClubStudio.App\bin\Release\net8.0-windows\FootballClubStudio.exe
 ```
 
-Atau jalankan *full rebuild* CPK lewat CLI tanpa GUI:
+Atau jalankan _full rebuild_ CPK lewat CLI tanpa GUI:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\pipeline\build_all.ps1 -Deploy
@@ -156,7 +160,7 @@ powershell -ExecutionPolicy Bypass -File .\pipeline\build_all.ps1 -Deploy
 
 ## Menjalankan Unit Test
 
-Seluruh unit test xUnit memverifikasi pengemasan CPK, kompresi WESYS, urutan `DpFileList.bin`, patch biner `all.str` & `titlePressStart.bin`, filter Sider ZIP + deduplikasi SHA256, *auto-pairing* paket siaran, dan render scoreboard 1080p TXP2/AFP5:
+Seluruh unit test xUnit (**8 tes otomatis**) memverifikasi pengemasan CPK, kompresi WESYS, urutan `DpFileList.bin` & validasi upload `.cpk` 31 karakter, patch biner `all.str` & `titlePressStart.bin`, filter Sider ZIP + deduplikasi SHA256, _auto-pairing_ paket siaran & watermark TV, 9 preset tema, rasterizer mesh 3D `ball.model` Fox Engine, dan render scoreboard 1080p TXP2/AFP5:
 
 ```powershell
 dotnet test .\src\FootballClubStudio.sln -c Release
@@ -164,10 +168,10 @@ dotnet test .\src\FootballClubStudio.sln -c Release
 
 ## Membuat Paket Rilis Portable
 
-Membuat paket portable Windows x64 *self-contained* + arsip ZIP publik ke `dist\` (otomatis mengecualikan file vanilla Konami di `workspace\vanilla_backup\`):
+Membuat paket portable Windows x64 _self-contained_ + arsip ZIP publik ke `dist\` (otomatis mengecualikan file vanilla Konami di `workspace\vanilla_backup\`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\pipeline\publish_release.ps1 -Version 1.0.0 -Zip
+powershell -ExecutionPolicy Bypass -File .\pipeline\publish_release.ps1 -Version 1.1.0 -Zip
 ```
 
 ## Struktur Proyek
@@ -177,7 +181,7 @@ Football-Club-PES2017/
 ├── .github/                       # Template Issue & GitHub Actions CI/Release Windows
 ├── src/                           # Source code C# .NET 8 WPF (App, Core Engine, Tests)
 ├── pipeline/                      # Script PowerShell & Node.js + publish_release.ps1
-├── assets/                        # Artwork sumber, 41 tile, presets/, video intro, theme_config.json
+├── assets/                        # Artwork sumber, 41 tile, tv_watermarks/, presets/, video, theme_config.json
 ├── workspace/                     # Area kerja lokal (gitignored: vanilla_backup, staging, output)
 ├── dist/                          # Hasil rilis portable siap bagikan (gitignored)
 ├── docs/                          # Arsitektur, Broadcast Packs, Kompatibilitas T99 & screenshot

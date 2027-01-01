@@ -410,6 +410,67 @@ public sealed partial class PresetLibraryService
             log?.Invoke($"[Preset] Restored {restored} vanilla official broadcast layout bins before Football Club compile.");
     }
 
+    /// <summary>
+    /// Imports a standalone CRID .usm file directly into assets/presets/transitions/<slug>/WEPESwipe_hd.usm.
+    /// Returns the created preset ID.
+    /// </summary>
+    public string ImportCustomTransitionUsm(string modRoot, string usmPath, string? displayName = null)
+    {
+        if (!File.Exists(usmPath))
+            throw new FileNotFoundException($"USM file not found: {usmPath}");
+
+        byte[] hdr = new byte[4];
+        using (var fs = File.OpenRead(usmPath))
+        {
+            if (fs.Read(hdr, 0, 4) < 4 || Encoding.ASCII.GetString(hdr) != "CRID")
+                throw new InvalidDataException("Selected .usm file is not a valid CRI Sofdec2 (CRID) video.");
+        }
+
+        string cleanName = string.IsNullOrWhiteSpace(displayName)
+            ? Path.GetFileNameWithoutExtension(usmPath).Replace('_', ' ').Trim()
+            : displayName.Trim();
+        if (string.IsNullOrWhiteSpace(cleanName)) cleanName = "Custom Wipe";
+        string id = MakeSlug("custom_" + cleanName);
+        if (id == "fc_ribbon") id = "custom_wipe";
+
+        string trDir = Path.Combine(GetTransitionsRoot(modRoot), id);
+        Directory.CreateDirectory(trDir);
+        string dest = Path.Combine(trDir, "WEPESwipe_hd.usm");
+        File.Copy(usmPath, dest, overwrite: true);
+        string prevCache = Path.Combine(trDir, "preview_wipe.png");
+        if (File.Exists(prevCache)) File.Delete(prevCache);
+
+        SaveMetadata(trDir, new PresetMetadata
+        {
+            Id = id,
+            Name = cleanName.EndsWith("Wipe", StringComparison.OrdinalIgnoreCase) ? cleanName : $"{cleanName} Wipe",
+            Category = "Custom",
+            AccentHex = "#14D8E8"
+        });
+        return id;
+    }
+
+    public (string Id, string DestUsmPath, string PresetDir) PrepareCustomTransitionTarget(string modRoot, string sourceFilePath)
+    {
+        string cleanName = Path.GetFileNameWithoutExtension(sourceFilePath).Replace('_', ' ').Trim();
+        if (string.IsNullOrWhiteSpace(cleanName)) cleanName = "Custom Wipe";
+        string id = MakeSlug("custom_" + cleanName);
+        if (id == "fc_ribbon") id = "custom_wipe";
+        string trDir = Path.Combine(GetTransitionsRoot(modRoot), id);
+        Directory.CreateDirectory(trDir);
+        string dest = Path.Combine(trDir, "WEPESwipe_hd.usm");
+        string prevCache = Path.Combine(trDir, "preview_wipe.png");
+        if (File.Exists(prevCache)) File.Delete(prevCache);
+        SaveMetadata(trDir, new PresetMetadata
+        {
+            Id = id,
+            Name = cleanName.EndsWith("Wipe", StringComparison.OrdinalIgnoreCase) ? cleanName : $"{cleanName} Wipe",
+            Category = "Custom",
+            AccentHex = "#14D8E8"
+        });
+        return (id, dest, trDir);
+    }
+
     public void ApplyTransitionToLive(string modRoot, string presetId, Action<string>? log = null)
     {
         EnsureBuiltInTransitionBackedUp(modRoot);

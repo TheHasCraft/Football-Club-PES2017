@@ -80,6 +80,12 @@ const BALL_PREFIXES = [
   'common/render/model/ball/ball018/'
 ];
 
+const BALL_THUMB_FILES = new Set([
+  'common/render/thumbnail/ball/ball_000.dds',
+  'common/render/thumbnail/ball/ball_016.dds',
+  'common/render/thumbnail/ball/ball_018.dds'
+]);
+
 const MATCHDAY_MENU_FILES = new Set([
   'common/menu/general/awardcoach.bin',
   'common/menu/general/awardplayer.bin',
@@ -115,6 +121,8 @@ const SENTINELS = [
   path.join(MD_DIR,  'common', 'bg', 'model', 'bg', 'bill', 'konami', 'texture', 'bill_face_my_01_00.dds'),
   path.join(MD_DIR,  'common', 'demo', 'fixdemoobj', 'winners_platform_common', 'platform_common_clm.dds'),
   path.join(MD_DIR,  'common', 'render', 'model', 'ball', 'ball018', 'ball018_c.dds'),
+  path.join(MD_DIR,  'common', 'render', 'model', 'ball', 'ball018', 'ball.model'),
+  path.join(MD_DIR,  'common', 'render', 'thumbnail', 'ball', 'ball_018.dds'),
   path.join(MD_DIR,  'common', 'render', 'model', 'game2d', 'd2_power_gauge', 'mask.dds')
 ];
 
@@ -169,7 +177,12 @@ function run() {
   total += extractMissing('dt30_win.cpk', MD_DIR, low => low.endsWith('.dds') && GENERIC_BILL_PREFIXES.some(p => low.startsWith(p)));
   total += extractMissing('dt12_win.cpk', MD_DIR, low => low.endsWith('.dds') && DEMO_PREFIXES.some(p => low.startsWith(p)));
   total += extractMissing('dt15_win.cpk', MD_DIR, low =>
-    low.endsWith('.dds') && (low.startsWith('common/render/model/game2d/') || BALL_PREFIXES.some(p => low.startsWith(p)))
+    (low.endsWith('.dds') && (
+      low.startsWith('common/render/model/game2d/')
+      || BALL_PREFIXES.some(p => low.startsWith(p))
+      || BALL_THUMB_FILES.has(low)
+    ))
+    || (low.endsWith('/ball.model') && BALL_PREFIXES.some(p => low.startsWith(p)))
   );
 
   // Bidirectional cmnIcon.bin fallback for single-language installs (UK-only OR US-only!)

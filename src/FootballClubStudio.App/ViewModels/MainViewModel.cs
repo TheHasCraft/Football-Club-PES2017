@@ -23,6 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
     private StudioSettings _settings = new();
     private ThemeConfig _theme = new();
     private CancellationTokenSource? _buildCts;
+    private bool _isSyncingTheme;
 
     // 5 Focused Studio Modules: 0=Overview, 1=Appearance&Tiles, 2=Matchday&Presets, 3=Video&Audio, 4=Deploy&LoadOrder
     [ObservableProperty] private int _activeTabIndex;
@@ -63,13 +64,65 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _accentPrimaryHex = "#11E86A";
     [ObservableProperty] private string _accentDeepHex = "#0B562E";
     [ObservableProperty] private string _customHexInput = "#11E86A";
+    [ObservableProperty] private string _customPresetNameInput = string.Empty;
     [ObservableProperty] private bool _hideTitleVersion = true;
     [ObservableProperty] private string _tvBugMode = "PESN";
     [ObservableProperty] private BitmapSource? _titleScreenBgPreview;
+    [ObservableProperty] private BitmapSource? _menuSubmenuBgPreview;
+    [ObservableProperty] private BitmapSource? _menuTileVersusPreview;
+    [ObservableProperty] private BitmapSource? _menuTileMyClubPreview;
+    [ObservableProperty] private BitmapSource? _menuTileTrainingPreview;
 
-    // Read-only locked brand display for live Title Screen preview
+    // Appearance Sub-Tab 0 Live Preview Mode: 0 = In-Game Main Menu (default!), 1 = Title Screen
+    [ObservableProperty] private int _themePreviewMode;
+    public bool IsMainMenuPreviewMode    => ThemePreviewMode == 0;
+    public bool IsTitleScreenPreviewMode => ThemePreviewMode == 1;
+
+    partial void OnThemePreviewModeChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsMainMenuPreviewMode));
+        OnPropertyChanged(nameof(IsTitleScreenPreviewMode));
+    }
+
+    [RelayCommand]
+    private void SelectThemePreviewMode(string mode)
+    {
+        if (int.TryParse(mode, out int m))
+            ThemePreviewMode = m;
+    }
+
+    // Read-only locked brand display for live Main Menu & Title Screen previews
+    public string LockedGameNameDisplay  => string.IsNullOrWhiteSpace(_theme.Brand.GameName) ? "Football Club" : _theme.Brand.GameName;
+    public string MainMenuServerPrompt   => $"Log in to {LockedGameNameDisplay} Server";
     public string LockedCopyrightDisplay => string.IsNullOrWhiteSpace(_theme.Brand.TitleCopyright) ? "© TheHasCraft" : _theme.Brand.TitleCopyright;
     public bool ShowPreviewVersion => !HideTitleVersion;
+
+    // Smart contrast text tokens for live Main Menu primary-colored cards & active tab
+    public string MenuPrimaryCardTitleHex => IsBrightHex(AccentPrimaryHex) ? "#111A18" : "#F8FAFC";
+    public string MenuPrimaryCardDescHex  => IsBrightHex(AccentPrimaryHex) ? "#274739" : "#D6E0EB";
+    public string MenuActiveTabTextHex    => IsBrightHex(AccentPrimaryHex) ? "#0D1512" : "#FFFFFF";
+
+    partial void OnAccentPrimaryHexChanged(string value)
+    {
+        OnPropertyChanged(nameof(MenuPrimaryCardTitleHex));
+        OnPropertyChanged(nameof(MenuPrimaryCardDescHex));
+        OnPropertyChanged(nameof(MenuActiveTabTextHex));
+    }
+
+    private static bool IsBrightHex(string? hex)
+    {
+        try
+        {
+            string s = (hex ?? "#11E86A").Trim().TrimStart('#');
+            if (s.Length == 8) s = s[2..];
+            if (s.Length != 6) return true;
+            int r = Convert.ToInt32(s[..2], 16);
+            int g = Convert.ToInt32(s[2..4], 16);
+            int b = Convert.ToInt32(s[4..6], 16);
+            return (0.299 * r + 0.587 * g + 0.114 * b) >= 132.0;
+        }
+        catch { return true; }
+    }
 
     // Active state tags for shadcn/ui Preset Row Buttons
     public string GreenPresetTag  => SelectedPreset.Equals("FC_Green", StringComparison.OrdinalIgnoreCase) ? "Active" : "";
@@ -78,12 +131,14 @@ public sealed partial class MainViewModel : ObservableObject
     public string CustomPresetTag => SelectedPreset.Equals("FC_Custom", StringComparison.OrdinalIgnoreCase) ? "Active" : "";
 
     // Collections
+    public ObservableCollection<ThemePresetItemVm> ThemePresets { get; } = new();
     public ObservableCollection<CoreArtworkItemVm> CoreArtworks { get; } = new();
     public ObservableCollection<MenuTileItemVm> AllMenuTiles { get; } = new();
     public ObservableCollection<MenuTileItemVm> FilteredMenuTiles { get; } = new();
     public ObservableCollection<ScoreboardPresetVm> ScoreboardPresets { get; } = new();
     public ObservableCollection<TransitionPresetVm> TransitionPresets { get; } = new();
     public ObservableCollection<TvBugPresetVm> TvBugPresets { get; } = new();
+    public ObservableCollection<MatchBallSlotVm> MatchBallSlots { get; } = new();
     public ObservableCollection<DpEntryItemVm> DpEntries { get; } = new();
 
     private readonly List<string> _dirtyCoreBinFilters = new();
@@ -115,21 +170,35 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SyncFromThemeModel()
     {
-        SelectedPreset = _theme.Preset;
-        var pal = _theme.GetActiveAccent();
-        AccentPrimaryHex = pal.AccentPrimary;
-        AccentDeepHex = pal.AccentEmeraldDeep;
-        CustomHexInput = pal.AccentPrimary;
-        HideTitleVersion = _theme.Brand.HideTitleVersion;
-        TvBugMode = string.IsNullOrWhiteSpace(_theme.Brand.TvBugDefault) ? "PESN" : _theme.Brand.TvBugDefault;
-        ActiveScoreboardPresetId = string.IsNullOrWhiteSpace(_theme.Brand.ScoreboardPreset) ? "fc_stacked" : _theme.Brand.ScoreboardPreset;
-        ActiveTransitionPresetId = string.IsNullOrWhiteSpace(_theme.Brand.TransitionPreset) ? "fc_ribbon" : _theme.Brand.TransitionPreset;
+        _isSyncingTheme = true;
+        try
+        {
+            SelectedPreset = _theme.Preset;
+            var pal = _theme.GetActiveAccent();
+            AccentPrimaryHex = pal.AccentPrimary;
+            AccentDeepHex = pal.AccentEmeraldDeep;
+            CustomHexInput = pal.AccentPrimary;
+            HideTitleVersion = _theme.Brand.HideTitleVersion;
+            TvBugMode = string.IsNullOrWhiteSpace(_theme.Brand.TvBugDefault) ? "PESN" : _theme.Brand.TvBugDefault;
+            ActiveScoreboardPresetId = string.IsNullOrWhiteSpace(_theme.Brand.ScoreboardPreset) ? "fc_stacked" : _theme.Brand.ScoreboardPreset;
+            ActiveTransitionPresetId = string.IsNullOrWhiteSpace(_theme.Brand.TransitionPreset) ? "fc_ribbon" : _theme.Brand.TransitionPreset;
+            SfxProfile = string.IsNullOrWhiteSpace(_theme.Brand.SfxProfile)
+                ? (_settings.SkipMenuSfx ? "vanilla" : "pes2006")
+                : _theme.Brand.SfxProfile;
+            RefreshCustomSfxStatus();
 
-        App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
-        NotifyPresetActiveTags();
-        NotifyTvBugStates();
-        OnPropertyChanged(nameof(LockedCopyrightDisplay));
-        OnPropertyChanged(nameof(ShowPreviewVersion));
+            App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
+            NotifyPresetActiveTags();
+            NotifyTvBugStates();
+            OnPropertyChanged(nameof(LockedGameNameDisplay));
+            OnPropertyChanged(nameof(MainMenuServerPrompt));
+            OnPropertyChanged(nameof(LockedCopyrightDisplay));
+            OnPropertyChanged(nameof(ShowPreviewVersion));
+        }
+        finally
+        {
+            _isSyncingTheme = false;
+        }
     }
 
     private void NotifyPresetActiveTags()
@@ -138,11 +207,38 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CyanPresetTag));
         OnPropertyChanged(nameof(GoldPresetTag));
         OnPropertyChanged(nameof(CustomPresetTag));
+        RefreshThemePresetList();
+    }
+
+    private void RefreshThemePresetList()
+    {
+        ThemeConfigService.EnsureBuiltInPresets(_theme);
+        ThemePresets.Clear();
+        // Order: 9 curated built-ins first, then any user-saved custom named profiles!
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var bi in ThemeConfigService.BuiltInPresets)
+        {
+            seen.Add(bi.Id);
+            string hex = _theme.Presets.TryGetValue(bi.Id, out var pal) ? pal.AccentPrimary : bi.Palette.AccentPrimary;
+            ThemePresets.Add(new ThemePresetItemVm(
+                bi.Id, bi.DisplayName, bi.Subtitle, hex, true,
+                SelectedPreset.Equals(bi.Id, StringComparison.OrdinalIgnoreCase)));
+        }
+        foreach (var kv in _theme.Presets.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (seen.Contains(kv.Key) || kv.Key.Equals("FC_Custom", StringComparison.OrdinalIgnoreCase)) continue;
+            var (name, sub) = ThemeConfigService.GetPresetDisplay(kv.Key);
+            ThemePresets.Add(new ThemePresetItemVm(
+                kv.Key, name, sub, kv.Value.AccentPrimary, false,
+                SelectedPreset.Equals(kv.Key, StringComparison.OrdinalIgnoreCase)));
+        }
     }
 
     partial void OnHideTitleVersionChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowPreviewVersion));
+        if (!_isSyncingTheme)
+            ThemePreviewMode = 1; // Switch directly to Title Screen preview so user sees Version toggle live!
         MarkDirty(DirtyAssetFlags.StringsAndTitle);
     }
 
@@ -188,6 +284,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         bool isEn = Loc.Instance.IsEnglish;
         foreach (var art in CoreArtworks) art.RefreshLocale(isEn);
+        RefreshMatchBalls();
+        RefreshCustomSfxStatus();
         UpdateDpGuardText();
         RefreshEnvironment();
     }
@@ -292,6 +390,7 @@ public sealed partial class MainViewModel : ObservableObject
         AccentPrimaryHex = pal.AccentPrimary;
         AccentDeepHex = pal.AccentEmeraldDeep;
         CustomHexInput = pal.AccentPrimary;
+        ThemePreviewMode = 0; // Show live Main Menu preview immediately when picking any palette!
         App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
         NotifyPresetActiveTags();
         _themeSvc.Save(ModRootPath, _theme);
@@ -314,6 +413,7 @@ public sealed partial class MainViewModel : ObservableObject
         AccentPrimaryHex = derived.AccentPrimary;
         AccentDeepHex = derived.AccentEmeraldDeep;
         CustomHexInput = derived.AccentPrimary;
+        ThemePreviewMode = 0;
         App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
         NotifyPresetActiveTags();
         _themeSvc.Save(ModRootPath, _theme);
@@ -324,12 +424,68 @@ public sealed partial class MainViewModel : ObservableObject
             : $"Warna kustom {norm} diterapkan.");
     }
 
+    [RelayCommand]
+    private void SaveCustomPreset()
+    {
+        bool en = Loc.Instance.IsEnglish;
+        string rawName = (CustomPresetNameInput ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(rawName))
+        {
+            ShowBanner(en ? "Enter a preset name first." : "Masukkan nama preset terlebih dahulu.", true);
+            return;
+        }
+        string slug = new string(rawName.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray()).Trim('_');
+        if (string.IsNullOrWhiteSpace(slug)) slug = "Custom_Theme";
+        if (ThemeConfigService.IsBuiltInPreset(slug)) slug += "_Custom";
+
+        string norm = ThemeConfigService.NormalizeHex(CustomHexInput);
+        var derived = ThemeConfigService.DerivePaletteFromPrimaryHex(norm);
+        _theme.Presets[slug] = derived;
+        ThemeConfigService.ApplyPreset(_theme, slug);
+
+        SelectedPreset = slug;
+        AccentPrimaryHex = derived.AccentPrimary;
+        AccentDeepHex = derived.AccentEmeraldDeep;
+        CustomHexInput = derived.AccentPrimary;
+        CustomPresetNameInput = string.Empty;
+        ThemePreviewMode = 0;
+        App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
+        NotifyPresetActiveTags();
+        _themeSvc.Save(ModRootPath, _theme);
+        RefreshMatchdayStagePreview();
+        MarkDirty(DirtyAssetFlags.ThemeColors);
+        ShowBanner(en ? $"Saved custom preset '{rawName}' ({norm})." : $"Preset kustom '{rawName}' ({norm}) disimpan.");
+    }
+
+    [RelayCommand]
+    private void DeleteCustomPreset(ThemePresetItemVm? item)
+    {
+        if (item is null || !item.CanDelete) return;
+        _theme.Presets.Remove(item.Id);
+        if (SelectedPreset.Equals(item.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            ThemeConfigService.ApplyPreset(_theme, "FC_Green");
+            SelectedPreset = "FC_Green";
+            var pal = _theme.GetActiveAccent();
+            AccentPrimaryHex = pal.AccentPrimary;
+            AccentDeepHex = pal.AccentEmeraldDeep;
+            CustomHexInput = pal.AccentPrimary;
+            App.UpdateStudioAccent(AccentPrimaryHex, AccentDeepHex);
+            MarkDirty(DirtyAssetFlags.ThemeColors);
+        }
+        _themeSvc.Save(ModRootPath, _theme);
+        NotifyPresetActiveTags();
+        RefreshMatchdayStagePreview();
+        ShowBanner(Loc.Instance.IsEnglish ? $"Deleted preset '{item.DisplayName}'." : $"Preset '{item.DisplayName}' dihapus.");
+    }
+
     private void PushUiToThemeModel()
     {
         _theme.Brand.HideTitleVersion = HideTitleVersion;
         _theme.Brand.TvBugDefault = TvBugMode;
         _theme.Brand.ScoreboardPreset = ActiveScoreboardPresetId;
         _theme.Brand.TransitionPreset = ActiveTransitionPresetId;
+        _theme.Brand.SfxProfile = SfxProfile;
     }
 
     [RelayCommand]

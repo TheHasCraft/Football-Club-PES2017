@@ -16,14 +16,52 @@ public sealed class ThemeConfigService
 
     public string GetConfigPath(string modRoot) => Path.Combine(modRoot, "assets", "theme_config.json");
 
+    public sealed record BuiltInPresetMeta(string Id, string DisplayName, string Subtitle, AccentPalette Palette);
+
+    public static readonly BuiltInPresetMeta[] BuiltInPresets =
+    [
+        new("FC_Green",        "Football Club Green", "Default signature",    new() { AccentPrimary = "#11E86A", AccentVolt = "#16FF6E", AccentEmerald = "#0F9A4E", AccentEmeraldDeep = "#0B562E" }),
+        new("FC_Cyan",         "Broadcast Cyan",      "Cool studio tone",     new() { AccentPrimary = "#14D8E8", AccentVolt = "#22F2FF", AccentEmerald = "#0E8E9E", AccentEmeraldDeep = "#0A4C58" }),
+        new("FC_Gold",         "Ultimate Gold",       "Championship edition", new() { AccentPrimary = "#F2C438", AccentVolt = "#FFD64D", AccentEmerald = "#B38A1E", AccentEmeraldDeep = "#5E480E" }),
+        new("UCL_Blue",        "Champions Blue",      "European night",       new() { AccentPrimary = "#3B82F6", AccentVolt = "#60A5FA", AccentEmerald = "#2563EB", AccentEmeraldDeep = "#1E3A8A" }),
+        new("Premier_Purple",  "Premier Violet",      "Broadcast royal",      new() { AccentPrimary = "#8B5CF6", AccentVolt = "#A78BFA", AccentEmerald = "#6D28D9", AccentEmeraldDeep = "#3B1373" }),
+        new("LaLiga_Coral",    "LaLiga Coral",        "Matchday vibrant",     new() { AccentPrimary = "#FF4B44", AccentVolt = "#FF736E", AccentEmerald = "#CC2E28", AccentEmeraldDeep = "#6B1714" }),
+        new("Crimson_Derby",   "Derby Crimson",       "Classic stadium red",  new() { AccentPrimary = "#E11D48", AccentVolt = "#FB3E68", AccentEmerald = "#9F1239", AccentEmeraldDeep = "#560920" }),
+        new("Volta_Orange",    "Volta Amber",         "Street energy",        new() { AccentPrimary = "#F97316", AccentVolt = "#FB923C", AccentEmerald = "#C2410C", AccentEmeraldDeep = "#662308" }),
+        new("Platinum_Silver", "Platinum Mono",       "Stealth minimal",      new() { AccentPrimary = "#E2E8F0", AccentVolt = "#F8FAFC", AccentEmerald = "#94A3B8", AccentEmeraldDeep = "#475569" }),
+    ];
+
+    public static bool IsBuiltInPreset(string id) =>
+        BuiltInPresets.Any(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+    public static (string DisplayName, string Subtitle) GetPresetDisplay(string id)
+    {
+        var hit = BuiltInPresets.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        if (hit is not null) return (hit.DisplayName, hit.Subtitle);
+        if (id.Equals("FC_Custom", StringComparison.OrdinalIgnoreCase)) return ("Custom Hex", "Quick custom color");
+        return (id.Replace('_', ' '), "Custom profile");
+    }
+
+    public static void EnsureBuiltInPresets(ThemeConfig cfg)
+    {
+        foreach (var p in BuiltInPresets)
+            cfg.Presets.TryAdd(p.Id, p.Palette);
+    }
+
     public ThemeConfig Load(string modRoot)
     {
         string path = GetConfigPath(modRoot);
         if (!File.Exists(path))
-            return new ThemeConfig();
+        {
+            var fresh = new ThemeConfig();
+            EnsureBuiltInPresets(fresh);
+            return fresh;
+        }
 
         string json = File.ReadAllText(path);
-        return JsonSerializer.Deserialize<ThemeConfig>(json, JsonOpts) ?? new ThemeConfig();
+        var cfg = JsonSerializer.Deserialize<ThemeConfig>(json, JsonOpts) ?? new ThemeConfig();
+        EnsureBuiltInPresets(cfg);
+        return cfg;
     }
 
     public void Save(string modRoot, ThemeConfig config)

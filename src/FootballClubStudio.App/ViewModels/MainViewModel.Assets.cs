@@ -23,10 +23,13 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsTilesSubTab));
     }
 
-    // Matchday Sub-Tabs: 0 = Broadcast Packs (Unified Templates), 1 = Player Card
+    // Matchday Sub-Tabs: 0 = Broadcast Packs, 1 = Player Card, 2 = Match Balls (3D + 2D Thumbnails)
     [ObservableProperty] private int _matchdaySubTabIndex;
     public bool IsBroadcastPacksSubTab => MatchdaySubTabIndex == 0;
     public bool IsPlayerCardSubTab     => MatchdaySubTabIndex == 1;
+    public bool IsMatchBallsSubTab     => MatchdaySubTabIndex == 2;
+
+    [ObservableProperty] private MatchBallSlotVm? _selectedMatchBall;
 
     // Broadcast Stage Preview Mode: 0 = Match HUD (Scoreboard + Live TV), 1 = Replay Wipe (.usm)
     [ObservableProperty] private int _stagePreviewMode;
@@ -43,6 +46,7 @@ public sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(IsBroadcastPacksSubTab));
         OnPropertyChanged(nameof(IsPlayerCardSubTab));
+        OnPropertyChanged(nameof(IsMatchBallsSubTab));
         RefreshMatchdayStagePreview();
     }
 
@@ -173,6 +177,7 @@ public sealed partial class MainViewModel
 
         string titlePng = Path.Combine(ModRootPath, "assets", "start_screen_football_club_v2.png");
         TitleScreenBgPreview = NoLockImageLoader.Load(titlePng, 1280);
+        RefreshMainMenuPreviewAssets();
 
         string cardPng = Path.Combine(ModRootPath, "assets", "player_card_master.png");
         PlayerCardMasterPreview = NoLockImageLoader.Load(cardPng, 420);
@@ -183,6 +188,126 @@ public sealed partial class MainViewModel
         NotifyTvBugStates();
 
         RefreshVideoInfo();
+        RefreshMatchBalls();
+    }
+
+    private void RefreshMatchBalls()
+    {
+        string prevId = SelectedMatchBall?.Id ?? "ball018";
+        MatchBallSlots.Clear();
+        bool en = Loc.Instance.IsEnglish;
+        var defs = new (string Id, string Name, string Detail)[]
+        {
+            ("ball018", en ? "Default Official Match Ball" : "Bola Resmi Utama (Default)", "ball018 · Exhibition & Compe"),
+            ("ball016", en ? "Modern Pro Match Ball"       : "Bola Pro Modern",             "ball016 · Generic Modern"),
+            ("ball000", en ? "Classic 32-Panel Ball"       : "Bola Klasik 32-Panel",        "ball000 · Classic Match")
+        };
+
+        string customDir = _assetSvc.GetCustomBallsDir(ModRootPath);
+        string cacheDir = Path.Combine(ModRootPath, "workspace", "output", "ball_previews");
+        string modelRoot = Path.Combine(ModRootPath, "workspace", "vanilla_backup", "matchday_overhaul", "common", "render", "model", "ball");
+
+        foreach (var (id, name, detail) in defs)
+        {
+            bool sel = id.Equals(prevId, StringComparison.OrdinalIgnoreCase);
+            var vm = new MatchBallSlotVm(id, name, detail, sel);
+            RefreshSingleBallVm(vm, customDir, cacheDir, modelRoot);
+            MatchBallSlots.Add(vm);
+        }
+        SelectedMatchBall = MatchBallSlots.FirstOrDefault(b => b.IsSelected) ?? MatchBallSlots.FirstOrDefault();
+    }
+
+    private static void RefreshSingleBallVm(MatchBallSlotVm vm, string customDir, string cacheDir, string modelRoot)
+    {
+        string customTex = Path.Combine(customDir, $"{vm.Id}_custom.png");
+        string customThumb = Path.Combine(customDir, $"{vm.Id}_thumb.png");
+        string cachedTex = Path.Combine(cacheDir, $"{vm.Id}_tex.png");
+        string cachedThumb = Path.Combine(cacheDir, $"{vm.Id}_thumb.png");
+        string ballModel = Path.Combine(modelRoot, vm.Id, "ball.model");
+
+        vm.HasCustomTexture = File.Exists(customTex);
+        vm.HasCustomThumb = File.Exists(customThumb);
+
+        string activeTex = vm.HasCustomTexture ? customTex : cachedTex;
+        vm.FlatTexturePreview = File.Exists(activeTex) ? NoLockImageLoader.Load(activeTex, 320) : null;
+
+        if (vm.HasCustomThumb)
+        {
+            vm.SpherePreview = NoLockImageLoader.Load(customThumb, 256);
+        }
+        else if (vm.HasCustomTexture)
+        {
+            byte[]? liveSphere = FootballClubStudio.Core.Services.InGamePreviewRenderer.RenderBallSpherePreviewBytes(customTex, ballModel, vm.Id);
+            vm.SpherePreview = liveSphere is not null ? NoLockImageLoader.LoadFromBytes(liveSphere) : vm.FlatTexturePreview;
+        }
+        else
+        {
+            vm.SpherePreview = File.Exists(cachedThumb) ? NoLockImageLoader.Load(cachedThumb, 256) : null;
+        }
+    }
+
+    [RelayCommand]
+    private void SelectMatchBall(MatchBallSlotVm? ball)
+    {
+        if (ball is null) return;
+        foreach (var b in MatchBallSlots) b.IsSelected = (b.Id == ball.Id);
+        SelectedMatchBall = ball;
+    }
+
+    [RelayCommand]
+    private void UploadCustomBallTexture()
+    {
+        if (SelectedMatchBall is null) return;
+        var dlg = new OpenFileDialog
+        {
+            Title = Loc.Instance["BtnUploadBallTex"],
+            Filter = "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            _assetSvc.SaveCustomBallTexture(ModRootPath, SelectedMatchBall.Id, dlg.FileName);
+            RefreshSingleBallVm(SelectedMatchBall, _assetSvc.GetCustomBallsDir(ModRootPath), Path.Combine(ModRootPath, "workspace", "output", "ball_previews"), Path.Combine(ModRootPath, "workspace", "vanilla_backup", "matchday_overhaul", "common", "render", "model", "ball"));
+            MarkDirty(DirtyAssetFlags.MatchBalls);
+            ShowBanner(Loc.Instance.IsEnglish
+                ? $"Loaded custom 3D texture for {SelectedMatchBall.DisplayName} (2D menu sphere preview updated automatically)."
+                : $"Tekstur 3D kustom dimuat untuk {SelectedMatchBall.DisplayName} (foto menu 2D otomatis diperbarui).");
+        }
+        catch (Exception ex) { ShowBanner(ex.Message, true); }
+    }
+
+    [RelayCommand]
+    private void UploadCustomBallThumb()
+    {
+        if (SelectedMatchBall is null) return;
+        var dlg = new OpenFileDialog
+        {
+            Title = Loc.Instance["BtnUploadBallThumb"],
+            Filter = "Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.webp)|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            _assetSvc.SaveCustomBallThumb(ModRootPath, SelectedMatchBall.Id, dlg.FileName);
+            RefreshSingleBallVm(SelectedMatchBall, _assetSvc.GetCustomBallsDir(ModRootPath), Path.Combine(ModRootPath, "workspace", "output", "ball_previews"), Path.Combine(ModRootPath, "workspace", "vanilla_backup", "matchday_overhaul", "common", "render", "model", "ball"));
+            MarkDirty(DirtyAssetFlags.MatchBalls);
+            ShowBanner(Loc.Instance.IsEnglish
+                ? $"Loaded custom 2D menu photo for {SelectedMatchBall.DisplayName}."
+                : $"Foto menu 2D kustom dimuat untuk {SelectedMatchBall.DisplayName}.");
+        }
+        catch (Exception ex) { ShowBanner(ex.Message, true); }
+    }
+
+    [RelayCommand]
+    private void ResetSelectedBall()
+    {
+        if (SelectedMatchBall is null) return;
+        _assetSvc.ResetCustomBall(ModRootPath, SelectedMatchBall.Id);
+        RefreshSingleBallVm(SelectedMatchBall, _assetSvc.GetCustomBallsDir(ModRootPath), Path.Combine(ModRootPath, "workspace", "output", "ball_previews"), Path.Combine(ModRootPath, "workspace", "vanilla_backup", "matchday_overhaul", "common", "render", "model", "ball"));
+        MarkDirty(DirtyAssetFlags.MatchBalls);
+        ShowBanner(Loc.Instance.IsEnglish
+            ? $"Restored default Football Club ball for {SelectedMatchBall.DisplayName}."
+            : $"Bola dikembalikan ke bawaan Football Club untuk {SelectedMatchBall.DisplayName}.");
     }
 
     private void RefreshPresets()
@@ -397,10 +522,99 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
+    private async Task ImportCustomWipeAsync()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = Loc.Instance["BtnImportWipe"],
+            Filter = "Replay Wipe (*.usm;*.mp4;*.mkv;*.mov)|*.usm;*.mp4;*.mkv;*.mov"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        bool en = Loc.Instance.IsEnglish;
+        string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+        try
+        {
+            string newId;
+            if (ext == ".usm")
+            {
+                newId = _presetSvc.ImportCustomTransitionUsm(ModRootPath, dlg.FileName);
+            }
+            else
+            {
+                ShowBanner(en ? "Converting video to 60fps PES 2017 Replay Wipe..." : "Mengonversi video ke Transisi Replay 60fps PES 2017...");
+                var (id, destUsm, _) = _presetSvc.PrepareCustomTransitionTarget(ModRootPath, dlg.FileName);
+                await Task.Run(() =>
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = "node",
+                        Arguments = $".\\pipeline\\build_wipe_usm.js --from-video \"{dlg.FileName}\" --out \"{destUsm}\"",
+                        WorkingDirectory = ModRootPath,
+                        RedirectStandardError = true,
+                        RedirectStandardOutput = true,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    using var p = System.Diagnostics.Process.Start(psi)
+                        ?? throw new InvalidOperationException("Failed to launch node.");
+                    string err = p.StandardError.ReadToEnd();
+                    string outStr = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit();
+                    if (p.ExitCode != 0)
+                        throw new InvalidOperationException(string.IsNullOrWhiteSpace(err) ? outStr : err.Trim());
+                });
+                newId = id;
+            }
+
+            RefreshPresets();
+            var created = TransitionPresets.FirstOrDefault(t => t.Id.Equals(newId, StringComparison.OrdinalIgnoreCase));
+            if (created is not null)
+            {
+                SelectTransitionPreset(created);
+                StagePreviewMode = 1;
+            }
+            ShowBanner(en
+                ? $"Imported custom Replay Wipe: {created?.Name ?? newId}."
+                : $"Transisi Replay kustom berhasil diimpor: {created?.Name ?? newId}.");
+        }
+        catch (Exception ex)
+        {
+            ShowBanner(ex.Message, true);
+        }
+    }
+
+    private void RefreshMainMenuPreviewAssets()
+    {
+        string submenuBgPng = Path.Combine(ModRootPath, "assets", "bg_common_submenu_v2.png");
+        MenuSubmenuBgPreview = File.Exists(submenuBgPng) ? NoLockImageLoader.Load(submenuBgPng, 1280) : null;
+        MenuTileVersusPreview = ResolveLiveTilePreview("dmmTile_exhibition");
+        MenuTileMyClubPreview = ResolveLiveTilePreview("dmmTile_myClub");
+        MenuTileTrainingPreview = ResolveLiveTilePreview("dmmTile_training");
+    }
+
+    private BitmapSource? ResolveLiveTilePreview(string tileBaseName)
+    {
+        string customDir = Path.Combine(ModRootPath, "assets", "tiles_custom");
+        if (Directory.Exists(customDir))
+        {
+            foreach (string ext in new[] { ".png", ".jpg", ".jpeg", ".webp", ".bmp" })
+            {
+                string customPath = Path.Combine(customDir, tileBaseName + ext);
+                if (File.Exists(customPath))
+                    return NoLockImageLoader.Load(customPath, 420);
+            }
+        }
+        string defPath = Path.Combine(ModRootPath, "assets", "tiles_all_42", tileBaseName + ".png");
+        return File.Exists(defPath) ? NoLockImageLoader.Load(defPath, 420) : null;
+    }
+
+    [RelayCommand]
     private void JumpToTitleScreen()
     {
         ActiveTabIndex = 1;
         AppearanceSubTabIndex = 0;
+        ThemePreviewMode = 1;
     }
 
     [RelayCommand]
@@ -559,6 +773,8 @@ public sealed partial class MainViewModel
 
             if (item.Id == "title_screen")
                 TitleScreenBgPreview = NoLockImageLoader.Load(item.FullPath, 1280);
+            else if (item.Id == "submenu_bg")
+                MenuSubmenuBgPreview = NoLockImageLoader.Load(item.FullPath, 1280);
             else if (item.Id == "player_card")
                 PlayerCardMasterPreview = NoLockImageLoader.Load(item.FullPath, 420);
 
@@ -615,6 +831,7 @@ public sealed partial class MainViewModel
         {
             _assetSvc.SetCustomTilePhoto(ModRootPath, tile.Model, sourceFile);
             tile.RefreshState();
+            RefreshMainMenuPreviewAssets();
             MarkDirty(DirtyAssetFlags.MenuTiles);
             ShowBanner(Loc.Instance.IsEnglish
                 ? $"Custom photo set for {tile.DisplayName}."
@@ -632,6 +849,7 @@ public sealed partial class MainViewModel
         if (SelectedTile is null) return;
         _assetSvc.RemoveCustomTilePhoto(ModRootPath, SelectedTile.Model);
         SelectedTile.RefreshState();
+        RefreshMainMenuPreviewAssets();
         MarkDirty(DirtyAssetFlags.MenuTiles);
         ShowBanner(Loc.Instance.IsEnglish
             ? $"Restored {SelectedTile.DisplayName} to default."

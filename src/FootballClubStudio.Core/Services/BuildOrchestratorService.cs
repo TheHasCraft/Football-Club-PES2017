@@ -142,6 +142,12 @@ public sealed class BuildOrchestratorService
                     needsFontColorRepatch = true;
                 }
 
+                if (request.DirtyFlags.HasFlag(DirtyAssetFlags.MatchBalls))
+                {
+                    Report(progress, 54, "Compiling Match Balls", "Compiling 3D match balls & 2D menu thumbnails...");
+                    await RunToolAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File .\\pipeline\\compose_fc_3d_pkgD.ps1 -BallsOnly", modRoot, gameInstallDir, request.ThemePreset, progress, 64, ct);
+                }
+
                 if (request.DirtyFlags.HasFlag(DirtyAssetFlags.BroadcastScoreboard))
                 {
                     if (isExternalScoreboard)
@@ -192,14 +198,16 @@ public sealed class BuildOrchestratorService
                 if (request.DirtyFlags.HasFlag(DirtyAssetFlags.MenuSfx))
                 {
                     string sfxPath = Path.Combine(liveDir, "common", "sound", "menu", "acb", "SE_System.acb");
-                    if (request.SkipMenuSfx)
+                    bool isVanilla = request.SkipMenuSfx || string.Equals(request.SfxProfile, "vanilla", StringComparison.OrdinalIgnoreCase);
+                    if (isVanilla)
                     {
                         if (File.Exists(sfxPath)) File.Delete(sfxPath);
                         Report(progress, 85, "Menu Audio", "Switched to vanilla PES 2017 menu audio.");
                     }
                     else
                     {
-                        await RunToolAsync("node", ".\\pipeline\\build_menu_sfx_acb.js", modRoot, gameInstallDir, request.ThemePreset, progress, 85, ct);
+                        string prof = string.IsNullOrWhiteSpace(request.SfxProfile) ? "pes2006" : request.SfxProfile;
+                        await RunToolAsync("node", $".\\pipeline\\build_menu_sfx_acb.js --profile {prof}", modRoot, gameInstallDir, request.ThemePreset, progress, 85, ct);
                     }
                 }
 

@@ -115,7 +115,7 @@ try {
     node .\pipeline\patch_fc_strings_and_title.js
     if ($LASTEXITCODE -ne 0) { throw "patch_fc_strings_and_title.js failed" }
 
-    Write-Host "`n[10/11] Building Football Club / PS5 DualSense Menu UI Sound Effects (SE_System.acb)..." -ForegroundColor Cyan
+    Write-Host "`n[10/11] Building Menu UI Sound Effects (SE_System.acb)..." -ForegroundColor Cyan
     if ($SkipMenuSfx) {
         $sfxOut = '.\workspace\staging\common\sound\menu\acb\SE_System.acb'
         if (Test-Path $sfxOut) { Remove-Item -Force $sfxOut }

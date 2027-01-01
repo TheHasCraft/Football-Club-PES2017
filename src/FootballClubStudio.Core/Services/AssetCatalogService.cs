@@ -253,6 +253,32 @@ public sealed class AssetCatalogService
         ReplaceCoreArtwork(sourceImagePath, dest);
     }
 
+    public string GetCustomBallsDir(string modRoot) => Path.Combine(modRoot, "assets", "custom_balls");
+
+    public void SaveCustomBallTexture(string modRoot, string ballId, string sourceImagePath)
+    {
+        string dir = GetCustomBallsDir(modRoot);
+        Directory.CreateDirectory(dir);
+        ReplaceCoreArtwork(sourceImagePath, Path.Combine(dir, $"{ballId}_custom.png"));
+    }
+
+    public void SaveCustomBallThumb(string modRoot, string ballId, string sourceImagePath)
+    {
+        string dir = GetCustomBallsDir(modRoot);
+        Directory.CreateDirectory(dir);
+        ReplaceCoreArtwork(sourceImagePath, Path.Combine(dir, $"{ballId}_thumb.png"));
+    }
+
+    public void ResetCustomBall(string modRoot, string ballId)
+    {
+        string dir = GetCustomBallsDir(modRoot);
+        foreach (string suffix in new[] { "_custom.png", "_thumb.png" })
+        {
+            string p = Path.Combine(dir, ballId + suffix);
+            if (File.Exists(p)) File.Delete(p);
+        }
+    }
+
     public void CopyVideoSourceToDesign(string modRoot, string target, string sourceMp4Path)
     {
         string destName = target.Equals("wepes_ci", StringComparison.OrdinalIgnoreCase)

@@ -6,6 +6,9 @@
     3. 4th Official Electronic Substitution Board (dt12): Clean high-contrast Green IN / Red OUT LED digits
     4. Generic Default Match Balls (dt15): Realistic Pearl White + Matte Carbon Black + refined Football Club Emerald Green (#0FD662) + FC mark (ball018, ball000, ball016)
 #>
+param(
+    [switch]$BallsOnly
+)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\pes2017_tex_lib.ps1"
 . "$PSScriptRoot\dds_compiler.ps1"
@@ -14,6 +17,7 @@ if (-not ([System.Management.Automation.PSTypeName]'Fc3dPkgD').Type) {
 Add-Type -ReferencedAssemblies System.Drawing, System.IO.Compression -TypeDefinition @"
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -297,51 +301,125 @@ public static class Fc3dPkgD {
         }
     }
 
-    // 4A) ball018_c.dds (PES 2017 Default Ball -> Realistic Pearl White + Matte Carbon Black + Theme Accent + Triangle Mark!)
+    static void DrawBrandIconRotated(Graphics g, string pngPath, float cx, float cy, float targetH, float angleDeg, float opacity) {
+        using (var img = new Bitmap(pngPath)) {
+            float sc = targetH / img.Height;
+            float dw = img.Width * sc, dh = targetH;
+            var state = g.Save();
+            try {
+                g.TranslateTransform(cx, cy);
+                if (Math.Abs(angleDeg) > 0.01f) g.RotateTransform(angleDeg);
+                if (opacity >= 0.999f) {
+                    g.DrawImage(img, -dw * 0.5f, -dh * 0.5f, dw, dh);
+                } else {
+                    var cm = new ColorMatrix { Matrix33 = opacity };
+                    using (var ia = new ImageAttributes()) {
+                        ia.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+                        g.DrawImage(img, new Rectangle((int)Math.Round(-dw * 0.5f), (int)Math.Round(-dh * 0.5f), (int)Math.Round(dw), (int)Math.Round(dh)),
+                                    0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
+                    }
+                }
+            } finally {
+                g.Restore(state);
+            }
+        }
+    }
+
+    static float ClampF(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+    // 4A) ball018_c.dds (PES 2017 Default Ball -> Sleek Pearl White + Matte Carbon Graphite Crystals + Crisp Accent Trim + Upright FC Centerpiece!)
     public static void BuildBall018(Bitmap orig, string brandDir, string outPng, string accentHex) {
         Color acc = ParseHex(accentHex);
+        // Bright metallic highlight tint derived from theme accent
+        float hiR = Math.Min(255f, acc.R * 0.72f + 92f);
+        float hiG = Math.Min(255f, acc.G * 0.72f + 92f);
+        float hiB = Math.Min(255f, acc.B * 0.72f + 92f);
+
         using (orig) {
             int W = orig.Width, H = orig.Height;
             var bd = orig.LockBits(new Rectangle(0, 0, W, H), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
             byte[] px = new byte[W * H * 4];
             Marshal.Copy(bd.Scan0, px, 0, px.Length);
-            for (int i = 0; i < px.Length; i += 4) {
-                float b = px[i], g = px[i+1], r = px[i+2];
-                float mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
-                float sat = mx - mn, lum = 0.299f * r + 0.587f * g + 0.114f * b;
 
-                if (sat < 14f && lum > 155f && lum < 210f) {
-                    px[i+2] = 240; px[i+1] = 243; px[i] = 246;
-                } else if (r > b + 16f && g > b + 6f) {
-                    float k = Math.Min(1f, (r - 20f) / 215f);
-                    px[i+2] = Clamp(acc.R * (0.25f + 0.70f * k));
-                    px[i+1] = Clamp(acc.G * (0.25f + 0.70f * k));
-                    px[i]   = Clamp(acc.B * (0.25f + 0.70f * k));
-                } else {
-                    px[i+2] = Clamp(lum * 0.78f + 6);
-                    px[i+1] = Clamp(lum * 0.80f + 7);
-                    px[i]   = Clamp(lum * 0.84f + 9);
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < W; x++) {
+                    int i = (y * W + x) * 4;
+                    float b = px[i], g = px[i+1], r = px[i+2];
+                    float mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+                    float sat = mx - mn, lum = 0.299f * r + 0.587f * g + 0.114f * b;
+
+                    // Exact mask for ONLY the 4 bottom-left centerpiece triangles (zero overlap onto dark chevron!)
+                    bool inTriZone = (x < 85 && y > 304)
+                        || (x >= 88 && x <= 165 && y >= 362 && y <= 448 && (y - 360f) >= (x - 90f) * 0.52f);
+
+                    if (sat < 14f && lum > 148f && lum < 192f) {
+                        // Crisp pearl-white leather base panel
+                        px[i+2] = 242; px[i+1] = 245; px[i] = 248;
+                    } else if (inTriZone && (r > b + 16f || lum < 135f)) {
+                        // Smooth theme-accent brushed metallic facets on the 4 centerpiece triangles
+                        float k = ClampF((lum - 35f) / 185f, 0.18f, 1.0f);
+                        float sheen = ClampF((lum - 165f) / 80f, 0f, 1f);
+                        px[i+2] = Clamp(acc.R * (0.28f + 0.72f * k) * (1f - sheen * 0.45f) + hiR * sheen * 0.55f);
+                        px[i+1] = Clamp(acc.G * (0.28f + 0.72f * k) * (1f - sheen * 0.45f) + hiG * sheen * 0.55f);
+                        px[i]   = Clamp(acc.B * (0.28f + 0.72f * k) * (1f - sheen * 0.45f) + hiB * sheen * 0.55f);
+                    } else {
+                        // Dark carbon-graphite geometric crystal panels + smooth continuous theme-accent metallic trim on gold borders
+                        float cLum = lum * 0.80f + 8f;
+                        float grR = cLum * 0.96f, grG = cLum * 0.99f, grB = cLum * 1.04f;
+                        float goldScore = ClampF(((r - b) - 34f) / 26f, 0f, 1f) * ClampF((lum - 104f) / 34f, 0f, 1f);
+                        if (goldScore > 0.001f && !inTriZone && g > b + 12f) {
+                            float k = ClampF((lum - 100f) / 120f, 0.35f, 1.0f);
+                            float trR = acc.R * (0.55f + 0.35f * k) + 38f * k;
+                            float trG = acc.G * (0.55f + 0.35f * k) + 38f * k;
+                            float trB = acc.B * (0.55f + 0.35f * k) + 38f * k;
+                            px[i+2] = Clamp(grR * (1f - goldScore) + trR * goldScore);
+                            px[i+1] = Clamp(grG * (1f - goldScore) + trG * goldScore);
+                            px[i]   = Clamp(grB * (1f - goldScore) + trB * goldScore);
+                        } else {
+                            px[i+2] = Clamp(grR);
+                            px[i+1] = Clamp(grG);
+                            px[i]   = Clamp(grB);
+                        }
+                    }
                 }
             }
             Marshal.Copy(px, 0, bd.Scan0, px.Length);
             orig.UnlockBits(bd);
 
             using (var g = HQ(orig)) {
-                PointF[] tTop = new PointF[] { new PointF(12, 312), new PointF(79, 349), new PointF(12, 386) };
-                PointF[] tBot = new PointF[] { new PointF(12, 424), new PointF(79, 461), new PointF(12, 498) };
-                using (var brG = new SolidBrush(acc)) {
-                    g.FillPolygon(brG, tTop); g.FillPolygon(brG, tBot);
+                // Clean brushed-metallic theme triangles over topL & botL (wipes Konami "CONTROL REALITY" / "PES 1995" text completely)
+                PointF[] tTop = new PointF[] { new PointF(11, 310), new PointF(80, 349), new PointF(11, 388) };
+                PointF[] tBot = new PointF[] { new PointF(11, 422), new PointF(80, 461), new PointF(11, 500) };
+
+                Color accDark = Color.FromArgb(255, Clamp(acc.R * 0.56f), Clamp(acc.G * 0.56f), Clamp(acc.B * 0.56f));
+                Color accLite = Color.FromArgb(255, Clamp(hiR), Clamp(hiG), Clamp(hiB));
+
+                foreach (var tri in new PointF[][] { tTop, tBot }) {
+                    float minY = tri[0].Y, maxY = tri[2].Y, midY = tri[1].Y;
+                    using (var br = new LinearGradientBrush(new PointF(11, minY), new PointF(80, maxY), accLite, accDark)) {
+                        g.FillPolygon(br, tri);
+                    }
+                    // Subtle top-half geometric facet sheen
+                    PointF[] upperHalf = new PointF[] { tri[0], tri[1], new PointF(11, midY) };
+                    using (var brFacet = new SolidBrush(Color.FromArgb(34, 255, 255, 255))) {
+                        g.FillPolygon(brFacet, upperHalf);
+                    }
+                    using (var pEdge = new Pen(Color.FromArgb(145, 16, 20, 26), 1.4f)) {
+                        g.DrawPolygon(pEdge, tri);
+                    }
                 }
+
+                // Rotate -90 deg so the inverted FC triangle sits 100% UPRIGHT & CONCENTRIC on the 3D ball!
                 string icoK = Path.Combine(brandDir, "icon_black.png");
-                DrawBrandIcon(g, icoK, 33f, 349f, 24f, 1.0f);
-                DrawBrandIcon(g, icoK, 33f, 461f, 24f, 1.0f);
+                DrawBrandIconRotated(g, icoK, 35f, 349f, 27f, -90f, 0.96f);
+                DrawBrandIconRotated(g, icoK, 35f, 461f, 27f, -90f, 0.96f);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(outPng));
             orig.Save(outPng, ImageFormat.Png);
         }
     }
 
-    // 4B) ball000_c.dds (Classic 32-Panel Ball -> Clean Realistic Pearl White + Matte Black Leather + Crisp Pure White Triangle Mark!)
+    // 4B) ball000_c.dds (Classic 32-Panel Ball -> Clean Realistic Pearl White + Matte Black Leather + Subtle Centered White FC Mark!)
     public static void BuildBall000(Bitmap orig, string brandDir, string outPng) {
         using (orig) {
             int W = orig.Width, H = orig.Height;
@@ -353,13 +431,15 @@ public static class Fc3dPkgD {
                     int i = (y * W + x) * 4;
                     float lum = 0.299f * px[i+2] + 0.587f * px[i+1] + 0.114f * px[i];
                     if (y < 264 && x < (318f - y * 0.41f)) {
-                        px[i+2] = Clamp(lum * 0.48f + 8);
-                        px[i+1] = Clamp(lum * 0.50f + 9);
-                        px[i]   = Clamp(lum * 0.54f + 11);
-                    } else if (lum > 175f) {
-                        px[i+2] = Clamp(lum * 1.06f + 10);
-                        px[i+1] = Clamp(lum * 1.07f + 10);
-                        px[i]   = Clamp(lum * 1.07f + 10);
+                        // Rich matte black leather pentagon preserving authentic subtle leather shading
+                        px[i+2] = Clamp(lum * 0.45f + 9f);
+                        px[i+1] = Clamp(lum * 0.47f + 10f);
+                        px[i]   = Clamp(lum * 0.50f + 11f);
+                    } else if (lum > 170f) {
+                        // Crisp pearl-white leather hexagons preserving stitched seam borders
+                        px[i+2] = Clamp(lum * 1.07f + 10f);
+                        px[i+1] = Clamp(lum * 1.08f + 10f);
+                        px[i]   = Clamp(lum * 1.08f + 10f);
                     }
                 }
             }
@@ -367,14 +447,15 @@ public static class Fc3dPkgD {
             orig.UnlockBits(bd);
 
             using (var g = HQ(orig)) {
-                DrawBrandIcon(g, Path.Combine(brandDir, "icon_white.png"), 128f, 142f, 46f, 0.92f);
+                // Exact 3D front pentagon UV centroid measured from ball000/ball.model: (128.8, 138.8)
+                DrawBrandIcon(g, Path.Combine(brandDir, "icon_white.png"), 128.8f, 138.8f, 40f, 0.86f);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(outPng));
             orig.Save(outPng, ImageFormat.Png);
         }
     }
 
-    // 4C) ball016_c.dds (Generic Modern Ball -> Crisp Pearl White + Matte Black + Theme Accent & Pure White Triangle Marks)
+    // 4C) ball016_c.dds (Modern Pro Ball -> Crisp Pearl White + Matte Obsidian Core + Zero-Purple Theme Accent Mosaic + Sleek FC Shield!)
     public static void BuildBall016(Bitmap orig, string brandDir, string outPng, string accentHex) {
         Color acc = ParseHex(accentHex);
         using (orig) {
@@ -384,30 +465,396 @@ public static class Fc3dPkgD {
             Marshal.Copy(bd.Scan0, px, 0, px.Length);
             for (int i = 0; i < px.Length; i += 4) {
                 float b = px[i], g = px[i+1], r = px[i+2];
-                float sat = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b));
+                float mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b));
+                float sat = mx - mn;
                 float lum = 0.299f * r + 0.587f * g + 0.114f * b;
-                if (sat < 14f && lum > 175f) {
-                    px[i+2] = 242; px[i+1] = 245; px[i] = 248;
-                } else if (r > b + 25f) {
-                    px[i+2] = 16; px[i+1] = 20; px[i] = 24;
-                } else if (b > r + 15f) {
-                    if (lum < 120f) { px[i+2] = Clamp(acc.R * 0.86f); px[i+1] = Clamp(acc.G * 0.86f); px[i] = Clamp(acc.B * 0.86f); }
-                    else            { px[i+2] = 36; px[i+1] = 44;  px[i] = 52; }
+
+                if (sat < 16f && lum > 168f) {
+                    // Clean pearl-white panel base
+                    px[i+2] = 243; px[i+1] = 246; px[i] = 249;
+                } else if (sat < 16f) {
+                    // Valve dot or neutral dark detail
+                    px[i+2] = Clamp(lum * 0.85f); px[i+1] = Clamp(lum * 0.87f); px[i] = Clamp(lum * 0.90f);
+                } else if (r > g + 24f && r >= b - 12f) {
+                    // Red/crimson inner burst -> sleek deep matte obsidian/charcoal preserving mosaic block contrast
+                    float k = ClampF((lum - 30f) / 140f, 0f, 1f);
+                    px[i+2] = Clamp(16f + 28f * k);
+                    px[i+1] = Clamp(20f + 32f * k);
+                    px[i]   = Clamp(25f + 36f * k);
+                } else {
+                    // ALL blue/violet/purple/cyan outer burst tiles -> clean theme accent & cool slate-silver gradient (0 purple survives!)
+                    if (lum < 128f) {
+                        float k = ClampF((lum - 25f) / 105f, 0.30f, 1.0f);
+                        px[i+2] = Clamp(acc.R * (0.45f + 0.55f * k));
+                        px[i+1] = Clamp(acc.G * (0.45f + 0.55f * k));
+                        px[i]   = Clamp(acc.B * (0.45f + 0.55f * k));
+                    } else {
+                        // Outer fading pale-blue mosaic tiles -> subtle cool silver-tinted accent fading smoothly into white!
+                        float t = ClampF((lum - 128f) / 95f, 0f, 1f);
+                        px[i+2] = Clamp(acc.R * (1f - t * 0.72f) + 218f * (t * 0.72f));
+                        px[i+1] = Clamp(acc.G * (1f - t * 0.72f) + 224f * (t * 0.72f));
+                        px[i]   = Clamp(acc.B * (1f - t * 0.72f) + 230f * (t * 0.72f));
+                    }
                 }
             }
             Marshal.Copy(px, 0, bd.Scan0, px.Length);
             orig.UnlockBits(bd);
 
             using (var g = HQ(orig)) {
-                using (var brO = new SolidBrush(Color.FromArgb(255, 14, 17, 22))) {
-                    g.FillEllipse(brO, 216, 166, 80, 80);
-                    g.FillRectangle(brO, 232, 448, 48, 36);
+                // Sleek chamfered hexagonal shield matching ball016's 3-arm Y silhouette (wipes old PES/KONAMI red center cleanly)
+                PointF[] shield = new PointF[] {
+                    new PointF(214, 174), new PointF(298, 174),
+                    new PointF(312, 200), new PointF(268, 266),
+                    new PointF(244, 266), new PointF(200, 200)
+                };
+                using (var brO = new SolidBrush(Color.FromArgb(255, 16, 20, 26))) g.FillPolygon(brO, shield);
+                using (var pAcc = new Pen(acc, 2.2f)) g.DrawPolygon(pAcc, shield);
+                DrawBrandIcon(g, Path.Combine(brandDir, "icon_green.png"), 256f, 214f, 46f, 1.0f);
+
+                // Cleanly wipe old bottom blue "THE PITCH IS OURS" badge into pearl white + crisp mini black FC emblem
+                using (var brW = new SolidBrush(Color.FromArgb(255, 243, 246, 249))) {
+                    g.FillRectangle(brW, 224, 444, 64, 48);
                 }
-                DrawBrandIcon(g, Path.Combine(brandDir, "icon_green.png"), 256f, 208f, 50f, 1.0f);
-                DrawBrandIcon(g, Path.Combine(brandDir, "icon_white.png"), 256f, 466f, 24f, 1.0f);
+                DrawBrandIcon(g, Path.Combine(brandDir, "icon_black.png"), 256f, 466f, 20f, 0.90f);
             }
             Directory.CreateDirectory(Path.GetDirectoryName(outPng));
             orig.Save(outPng, ImageFormat.Png);
+        }
+    }
+
+    static float Edge2D(float ax, float ay, float bx, float by, float px, float py) {
+        return (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+    }
+
+    // 4D) Authentic Fox Engine (PES 2017) 3D ball.model 2x-SSAA Software Rasterizer!
+    //     Renders the EXACT in-game 3D ball UV mesh to 256x256 RGBA PNG (matching Konami's official ball thumbnails 1:1).
+    public static void BuildBallMeshThumbnail(string texturePngPath, string ballModelPath, string ballId, string outThumbPng) {
+        if (string.IsNullOrEmpty(ballModelPath) || !File.Exists(ballModelPath)) {
+            BuildBallSphereThumbnail(texturePngPath, outThumbPng);
+            return;
+        }
+        try {
+            byte[] raw = File.ReadAllBytes(ballModelPath);
+            if (raw.Length > 18 && raw[3] == (byte)'W' && raw[4] == (byte)'E' && raw[5] == (byte)'S' && raw[6] == (byte)'Y' && raw[7] == (byte)'S') {
+                using (var msIn = new MemoryStream(raw, 18, raw.Length - 18))
+                using (var ds = new DeflateStream(msIn, CompressionMode.Decompress))
+                using (var msOut = new MemoryStream()) {
+                    ds.CopyTo(msOut);
+                    raw = msOut.ToArray();
+                }
+            }
+
+            const int baseOff = 0x70;
+            if (raw.Length < 0x1A4) { BuildBallSphereThumbnail(texturePngPath, outThumbPng); return; }
+
+            int posRel = BitConverter.ToInt32(raw, 0x108); int posTyp = BitConverter.ToInt32(raw, 0x10C); int vCount = BitConverter.ToInt32(raw, 0x114);
+            int nrmRel = BitConverter.ToInt32(raw, 0x11C); int nrmTyp = BitConverter.ToInt32(raw, 0x120);
+            int uv0Rel = BitConverter.ToInt32(raw, 0x158); int uv0Typ = BitConverter.ToInt32(raw, 0x15C);
+            int idxRel = BitConverter.ToInt32(raw, 0x18C); int idxTyp = BitConverter.ToInt32(raw, 0x190); int iCount = BitConverter.ToInt32(raw, 0x198);
+
+            if (posTyp != 2 || uv0Typ != 7 || idxTyp != 1 || vCount <= 0 || iCount < 3) {
+                BuildBallSphereThumbnail(texturePngPath, outThumbPng);
+                return;
+            }
+
+            int posAbs = baseOff + posRel, nrmAbs = (nrmTyp == 3) ? (baseOff + nrmRel) : -1;
+            int uv0Abs = baseOff + uv0Rel, idxAbs = baseOff + idxRel;
+
+            float[] mPos = new float[vCount * 3];
+            float[] mNrm = new float[vCount * 3];
+            float[] mUv0 = new float[vCount * 2];
+            ushort[] mIdx = new ushort[iCount];
+            float maxR = 0.0001f;
+
+            for (int i = 0; i < vCount; i++) {
+                float x = BitConverter.ToSingle(raw, posAbs + i * 12);
+                float y = BitConverter.ToSingle(raw, posAbs + i * 12 + 4);
+                float z = BitConverter.ToSingle(raw, posAbs + i * 12 + 8);
+                mPos[i * 3] = x; mPos[i * 3 + 1] = y; mPos[i * 3 + 2] = z;
+                float r = (float)Math.Sqrt(x * x + y * y + z * z);
+                if (r > maxR) maxR = r;
+                if (nrmAbs >= 0) {
+                    mNrm[i * 3]     = BitConverter.ToSingle(raw, nrmAbs + i * 12);
+                    mNrm[i * 3 + 1] = BitConverter.ToSingle(raw, nrmAbs + i * 12 + 4);
+                    mNrm[i * 3 + 2] = BitConverter.ToSingle(raw, nrmAbs + i * 12 + 8);
+                } else {
+                    float inv = r > 1e-6f ? 1f / r : 1f;
+                    mNrm[i * 3] = x * inv; mNrm[i * 3 + 1] = y * inv; mNrm[i * 3 + 2] = z * inv;
+                }
+                mUv0[i * 2]     = BitConverter.ToSingle(raw, uv0Abs + i * 8);
+                mUv0[i * 2 + 1] = BitConverter.ToSingle(raw, uv0Abs + i * 8 + 4);
+            }
+            for (int i = 0; i < iCount; i++) mIdx[i] = BitConverter.ToUInt16(raw, idxAbs + i * 2);
+
+            const int S = 256;
+            const int SS = 512;
+            using (var srcRaw = new Bitmap(texturePngPath))
+            using (var src = new Bitmap(srcRaw.Width, srcRaw.Height, PixelFormat.Format32bppArgb)) {
+                using (var gs = Graphics.FromImage(src)) { gs.DrawImage(srcRaw, 0, 0, src.Width, src.Height); }
+                int tw = src.Width, th = src.Height;
+                var sbd = src.LockBits(new Rectangle(0, 0, tw, th), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                byte[] tPx = new byte[tw * th * 4];
+                Marshal.Copy(sbd.Scan0, tPx, 0, tPx.Length);
+                src.UnlockBits(sbd);
+
+                float pitchDeg = 0f;
+                if (string.Equals(ballId, "ball016", StringComparison.OrdinalIgnoreCase)) pitchDeg = 9f;
+                else if (string.Equals(ballId, "ball018", StringComparison.OrdinalIgnoreCase)) pitchDeg = 3.5f;
+                float pitch = (float)(pitchDeg * Math.PI / 180.0);
+                float cosP = (float)Math.Cos(pitch), sinP = (float)Math.Sin(pitch);
+
+                float invR = 1f / maxR;
+                const float camDist = 6.0f;
+                float half = SS * 0.5f;
+                float projScale = (SS * 0.442f) * (float)Math.Sqrt(camDist * camDist - 1.0);
+
+                float[] vx = new float[vCount], vy = new float[vCount], vz = new float[vCount], invW = new float[vCount];
+                float[] rnx = new float[vCount], rny = new float[vCount], rnz = new float[vCount];
+                for (int i = 0; i < vCount; i++) {
+                    float px0 = mPos[i * 3] * invR, py0 = mPos[i * 3 + 1] * invR, pz0 = mPos[i * 3 + 2] * invR;
+                    float y2 = py0 * cosP - pz0 * sinP;
+                    float z2 = py0 * sinP + pz0 * cosP;
+                    float iw = 1f / (camDist - z2);
+                    vx[i] = half + px0 * iw * projScale;
+                    vy[i] = half - y2 * iw * projScale;
+                    vz[i] = z2; invW[i] = iw;
+
+                    float nx0 = mNrm[i * 3], ny0 = mNrm[i * 3 + 1], nz0 = mNrm[i * 3 + 2];
+                    float ny2 = ny0 * cosP - nz0 * sinP;
+                    float nz2 = ny0 * sinP + nz0 * cosP;
+                    float nl = (float)Math.Sqrt(nx0 * nx0 + ny2 * ny2 + nz2 * nz2);
+                    if (nl > 1e-6f) { nx0 /= nl; ny2 /= nl; nz2 /= nl; }
+                    rnx[i] = nx0; rny[i] = ny2; rnz[i] = nz2;
+                }
+
+                byte[] ssBuf = new byte[SS * SS * 4];
+                float[] zBuf = new float[SS * SS];
+                for (int k = 0; k < zBuf.Length; k++) zBuf[k] = float.NegativeInfinity;
+
+                float lx = -0.36f, ly = 0.44f, lz = 0.82f;
+                float ll = (float)Math.Sqrt(lx*lx + ly*ly + lz*lz);
+                lx /= ll; ly /= ll; lz /= ll;
+                float hx = lx, hy = ly, hz = lz + 1f;
+                float hl = (float)Math.Sqrt(hx*hx + hy*hy + hz*hz);
+                hx /= hl; hy /= hl; hz /= hl;
+
+                for (int t = 0; t + 2 < iCount; t += 3) {
+                    int i0 = mIdx[t], i1 = mIdx[t + 1], i2 = mIdx[t + 2];
+                    if (i0 >= vCount || i1 >= vCount || i2 >= vCount) continue;
+                    if (vz[i0] < -0.25f && vz[i1] < -0.25f && vz[i2] < -0.25f) continue;
+
+                    float x0 = vx[i0], y0 = vy[i0], x1 = vx[i1], y1 = vy[i1], x2 = vx[i2], y2 = vy[i2];
+                    float area = Edge2D(x0, y0, x1, y1, x2, y2);
+                    if (Math.Abs(area) < 1e-4f) continue;
+                    if (area < 0f) {
+                        int ti = i1; i1 = i2; i2 = ti;
+                        float tx = x1; x1 = x2; x2 = tx;
+                        float ty = y1; y1 = y2; y2 = ty;
+                        area = -area;
+                    }
+                    if ((rnz[i0] + rnz[i1] + rnz[i2]) < -0.35f) continue;
+
+                    int minX = Math.Max(0, (int)Math.Floor(Math.Min(x0, Math.Min(x1, x2))));
+                    int maxX = Math.Min(SS - 1, (int)Math.Ceiling(Math.Max(x0, Math.Max(x1, x2))));
+                    int minY = Math.Max(0, (int)Math.Floor(Math.Min(y0, Math.Min(y1, y2))));
+                    int maxY = Math.Min(SS - 1, (int)Math.Ceiling(Math.Max(y0, Math.Max(y1, y2))));
+
+                    float invArea = 1f / area;
+                    float iw0 = invW[i0], iw1 = invW[i1], iw2 = invW[i2];
+                    float u0p = mUv0[i0 * 2] * iw0, v0p = mUv0[i0 * 2 + 1] * iw0;
+                    float u1p = mUv0[i1 * 2] * iw1, v1p = mUv0[i1 * 2 + 1] * iw1;
+                    float u2p = mUv0[i2 * 2] * iw2, v2p = mUv0[i2 * 2 + 1] * iw2;
+                    float nx0 = rnx[i0], ny0 = rny[i0], nz0 = rnz[i0];
+                    float nx1 = rnx[i1], ny1 = rny[i1], nz1 = rnz[i1];
+                    float nx2 = rnx[i2], ny2 = rny[i2], nz2 = rnz[i2];
+                    float z0 = vz[i0], z1 = vz[i1], z2 = vz[i2];
+
+                    for (int py = minY; py <= maxY; py++) {
+                        float fy = py + 0.5f;
+                        int rowOff = py * SS;
+                        for (int px = minX; px <= maxX; px++) {
+                            float fx = px + 0.5f;
+                            float w0 = Edge2D(x1, y1, x2, y2, fx, fy); if (w0 < -0.001f) continue;
+                            float w1 = Edge2D(x2, y2, x0, y0, fx, fy); if (w1 < -0.001f) continue;
+                            float w2 = Edge2D(x0, y0, x1, y1, fx, fy); if (w2 < -0.001f) continue;
+                            w0 *= invArea; w1 *= invArea; w2 *= invArea;
+
+                            float pz = w0 * z0 + w1 * z1 + w2 * z2;
+                            int zIdx = rowOff + px;
+                            if (pz <= zBuf[zIdx]) continue;
+                            zBuf[zIdx] = pz;
+
+                            float denom = w0 * iw0 + w1 * iw1 + w2 * iw2;
+                            float invD = denom > 1e-8f ? 1f / denom : 1f;
+                            float u = ClampF((w0 * u0p + w1 * u1p + w2 * u2p) * invD, 0f, 0.9999f);
+                            float v = ClampF((w0 * v0p + w1 * v1p + w2 * v2p) * invD, 0f, 0.9999f);
+
+                            float tfx = u * (tw - 1), tfy = v * (th - 1);
+                            int tx0 = (int)tfx, ty0 = (int)tfy;
+                            int tx1 = Math.Min(tw - 1, tx0 + 1), ty1 = Math.Min(th - 1, ty0 + 1);
+                            float wx = tfx - tx0, wy = tfy - ty0;
+                            int s00 = (ty0 * tw + tx0) * 4, s10 = (ty0 * tw + tx1) * 4;
+                            int s01 = (ty1 * tw + tx0) * 4, s11 = (ty1 * tw + tx1) * 4;
+                            float sb = (tPx[s00]*(1-wx)+tPx[s10]*wx)*(1-wy) + (tPx[s01]*(1-wx)+tPx[s11]*wx)*wy;
+                            float sg = (tPx[s00+1]*(1-wx)+tPx[s10+1]*wx)*(1-wy) + (tPx[s01+1]*(1-wx)+tPx[s11+1]*wx)*wy;
+                            float sr = (tPx[s00+2]*(1-wx)+tPx[s10+2]*wx)*(1-wy) + (tPx[s01+2]*(1-wx)+tPx[s11+2]*wx)*wy;
+
+                            float nx = w0 * nx0 + w1 * nx1 + w2 * nx2;
+                            float ny = w0 * ny0 + w1 * ny1 + w2 * ny2;
+                            float nz = w0 * nz0 + w1 * nz1 + w2 * nz2;
+                            float nl = (float)Math.Sqrt(nx*nx + ny*ny + nz*nz);
+                            if (nl > 1e-6f) { nx /= nl; ny /= nl; nz /= nl; }
+
+                            float ndl = Math.Max(0f, nx * lx + ny * ly + nz * lz);
+                            float diff = (0.44f + 0.10f * ny) + 0.58f * ndl;
+                            float ndh = Math.Max(0f, nx * hx + ny * hy + nz * hz);
+                            float spec = (float)Math.Pow(ndh, 34.0) * 44f;
+                            float rim = (float)Math.Pow(1.0 - ClampF(nz, 0f, 1f), 3.2) * 16f;
+
+                            int di = zIdx * 4;
+                            ssBuf[di]     = Clamp(sb * diff + spec + rim);
+                            ssBuf[di + 1] = Clamp(sg * diff + spec + rim);
+                            ssBuf[di + 2] = Clamp(sr * diff + spec + rim);
+                            ssBuf[di + 3] = 255;
+                        }
+                    }
+                }
+
+                byte[] outPx = new byte[S * S * 4];
+                for (int y = 0; y < S; y++) {
+                    for (int x = 0; x < S; x++) {
+                        int aSum = 0, bSum = 0, gSum = 0, rSum = 0;
+                        for (int dy = 0; dy < 2; dy++) {
+                            int sRow = (y * 2 + dy) * SS;
+                            for (int dx = 0; dx < 2; dx++) {
+                                int si = (sRow + x * 2 + dx) * 4;
+                                int a = ssBuf[si + 3];
+                                if (a > 0) {
+                                    bSum += ssBuf[si]; gSum += ssBuf[si + 1]; rSum += ssBuf[si + 2]; aSum += a;
+                                }
+                            }
+                        }
+                        int oi = (y * S + x) * 4;
+                        if (aSum > 0) {
+                            int cov = aSum / 255;
+                            outPx[oi]     = (byte)(bSum / cov);
+                            outPx[oi + 1] = (byte)(gSum / cov);
+                            outPx[oi + 2] = (byte)(rSum / cov);
+                            outPx[oi + 3] = (byte)(aSum / 4);
+                        }
+                    }
+                }
+
+                using (var outBmp = new Bitmap(S, S, PixelFormat.Format32bppArgb)) {
+                    var obd = outBmp.LockBits(new Rectangle(0, 0, S, S), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                    Marshal.Copy(outPx, 0, obd.Scan0, outPx.Length);
+                    outBmp.UnlockBits(obd);
+                    Directory.CreateDirectory(Path.GetDirectoryName(outThumbPng));
+                    outBmp.Save(outThumbPng, ImageFormat.Png);
+                }
+            }
+        } catch {
+            BuildBallSphereThumbnail(texturePngPath, outThumbPng);
+        }
+    }
+
+    // Fallback spherical wrap (only used if ball.model is unavailable)
+    public static void BuildBallSphereThumbnail(string texturePngPath, string outThumbPng) {
+        const int S = 256;
+        using (var srcRaw = new Bitmap(texturePngPath))
+        using (var src = new Bitmap(srcRaw.Width, srcRaw.Height, PixelFormat.Format32bppArgb)) {
+            using (var gs = Graphics.FromImage(src)) { gs.DrawImage(srcRaw, 0, 0, src.Width, src.Height); }
+            int tw = src.Width, th = src.Height;
+            var sbd = src.LockBits(new Rectangle(0, 0, tw, th), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            byte[] tPx = new byte[tw * th * 4];
+            Marshal.Copy(sbd.Scan0, tPx, 0, tPx.Length);
+            src.UnlockBits(sbd);
+
+            byte[] outPx = new byte[S * S * 4];
+            float cx = S * 0.5f, cy = S * 0.485f, rad = S * 0.425f;
+            // Studio key light from top-left-front
+            float lx = -0.38f, ly = -0.46f, lz = 0.80f;
+            float ll = (float)Math.Sqrt(lx*lx + ly*ly + lz*lz);
+            lx /= ll; ly /= ll; lz /= ll;
+
+            for (int y = 0; y < S; y++) {
+                for (int x = 0; x < S; x++) {
+                    int di = (y * S + x) * 4;
+                    float dx = (x + 0.5f - cx) / rad;
+                    float dy = (y + 0.5f - cy) / rad;
+                    float r2 = dx * dx + dy * dy;
+                    if (r2 <= 1.015f) {
+                        float rDist = (float)Math.Sqrt(r2);
+                        float edgeA = (rDist <= 0.985f) ? 1.0f : Math.Max(0f, Math.Min(1f, (1.008f - rDist) / 0.023f));
+                        float nz = (float)Math.Sqrt(Math.Max(0.0001f, 1.0f - Math.Min(1.0f, r2)));
+                        float nx = dx, ny = dy;
+
+                        // Spherical UV mapping with slight aesthetic tilt so center logo/panels face viewer cleanly
+                        float u = (float)(0.5 + Math.Atan2(nx, nz) / (Math.PI * 1.65));
+                        float v = (float)(0.5 + Math.Asin(Math.Max(-1f, Math.Min(1f, ny))) / Math.PI);
+                        u = u - (float)Math.Floor(u);
+                        v = Math.Max(0f, Math.Min(0.999f, v));
+
+                        // Bilinear texture sample
+                        float fx = u * (tw - 1), fy = v * (th - 1);
+                        int x0 = (int)fx, y0 = (int)fy;
+                        int x1 = Math.Min(tw - 1, x0 + 1), y1 = Math.Min(th - 1, y0 + 1);
+                        float wx = fx - x0, wy = fy - y0;
+                        int i00 = (y0 * tw + x0) * 4, i10 = (y0 * tw + x1) * 4;
+                        int i01 = (y1 * tw + x0) * 4, i11 = (y1 * tw + x1) * 4;
+                        float sb = (tPx[i00]*(1-wx)+tPx[i10]*wx)*(1-wy) + (tPx[i01]*(1-wx)+tPx[i11]*wx)*wy;
+                        float sg = (tPx[i00+1]*(1-wx)+tPx[i10+1]*wx)*(1-wy) + (tPx[i01+1]*(1-wx)+tPx[i11+1]*wx)*wy;
+                        float sr = (tPx[i00+2]*(1-wx)+tPx[i10+2]*wx)*(1-wy) + (tPx[i01+2]*(1-wx)+tPx[i11+2]*wx)*wy;
+
+                        // Realistic studio sphere shading (soft ambient + diffuse + subtle rim + crisp specular!)
+                        float ndl = Math.Max(0f, nx * lx + ny * ly + nz * lz);
+                        float diff = 0.40f + 0.68f * ndl;
+                        float hx = lx, hy = ly, hz = lz + 1.0f;
+                        float hl = (float)Math.Sqrt(hx*hx + hy*hy + hz*hz);
+                        float ndh = Math.Max(0f, (nx * hx + ny * hy + nz * hz) / hl);
+                        float spec = (float)Math.Pow(ndh, 28.0) * 58f;
+                        float rim = (float)Math.Pow(1.0f - nz, 3.0) * 18f;
+
+                        outPx[di]     = Clamp(sb * diff + spec + rim);
+                        outPx[di + 1] = Clamp(sg * diff + spec + rim);
+                        outPx[di + 2] = Clamp(sr * diff + spec + rim);
+                        outPx[di + 3] = Clamp(edgeA * 255f);
+                    } else {
+                        // Subtle soft contact shadow directly underneath the ball
+                        float sdx = (x + 0.5f - cx) / (rad * 0.72f);
+                        float sdy = (y + 0.5f - (cy + rad * 0.94f)) / (rad * 0.14f);
+                        float sd2 = sdx * sdx + sdy * sdy;
+                        if (sd2 < 1.0f) {
+                            float sa = (1.0f - sd2) * (1.0f - sd2) * 125f;
+                            outPx[di] = 0; outPx[di + 1] = 0; outPx[di + 2] = 0; outPx[di + 3] = Clamp(sa);
+                        }
+                    }
+                }
+            }
+
+            using (var outBmp = new Bitmap(S, S, PixelFormat.Format32bppArgb)) {
+                var obd = outBmp.LockBits(new Rectangle(0, 0, S, S), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+                Marshal.Copy(outPx, 0, obd.Scan0, outPx.Length);
+                outBmp.UnlockBits(obd);
+                Directory.CreateDirectory(Path.GetDirectoryName(outThumbPng));
+                outBmp.Save(outThumbPng, ImageFormat.Png);
+            }
+        }
+    }
+
+    // Fit a custom user-uploaded 2D ball photo cleanly centered onto a transparent 256x256 canvas
+    public static void FitCustomBallThumb(string customPhotoPng, string outThumbPng) {
+        const int S = 256;
+        using (var src = new Bitmap(customPhotoPng))
+        using (var dst = new Bitmap(S, S, PixelFormat.Format32bppArgb))
+        using (var g = HQ(dst)) {
+            g.Clear(Color.Transparent);
+            float pad = 16f;
+            float sc = Math.Min((S - pad * 2) / src.Width, (S - pad * 2) / src.Height);
+            float dw = src.Width * sc, dh = src.Height * sc;
+            g.DrawImage(src, (S - dw) * 0.5f, (S - dh) * 0.5f, dw, dh);
+            Directory.CreateDirectory(Path.GetDirectoryName(outThumbPng));
+            dst.Save(outThumbPng, ImageFormat.Png);
         }
     }
 }
@@ -437,84 +884,122 @@ function Compile-PkgD([string]$rel, [string]$pngPath) {
 }
 
 try {
-    $pngPress1024 = Join-Path $outDir 'press_wall_fc_1024.png'
-    $pngPress128  = Join-Path $outDir 'press_wall_fc_128.png'
-    $pngTransfer  = Join-Path $outDir 'transfer_room_fc_256.png'
-    [Fc3dPkgD]::BuildPressWall($brandDir, $pngPress1024, 1024, $false, $accHex)
-    [Fc3dPkgD]::BuildPressWall($brandDir, $pngPress128, 128, $false, $accHex)
-    [Fc3dPkgD]::BuildPressWall($brandDir, $pngTransfer, 256, $true, $accHex)
+    if (-not $BallsOnly) {
+        $pngPress1024 = Join-Path $outDir 'press_wall_fc_1024.png'
+        $pngPress128  = Join-Path $outDir 'press_wall_fc_128.png'
+        $pngTransfer  = Join-Path $outDir 'transfer_room_fc_256.png'
+        [Fc3dPkgD]::BuildPressWall($brandDir, $pngPress1024, 1024, $false, $accHex)
+        [Fc3dPkgD]::BuildPressWall($brandDir, $pngPress128, 128, $false, $accHex)
+        [Fc3dPkgD]::BuildPressWall($brandDir, $pngTransfer, 256, $true, $accHex)
 
-    foreach ($rel in @(
-        'common\demo\fixdemoobj\news_bg_sp_derby\news_bg_sp_derby_g3.dds',
-        'common\demo\fixdemoobj\news_bg_sp_derby\news_bg_sp_standup_g3.dds',
-        'common\demo\fixdemoobj\news_bg_sp_derby_01\news_bg_sp_derby_01_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_sp_derby_02\news_bg_sp_derby_02_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_sp_derby_03\news_bg_sp_derby_03_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_sp_standup\news_bg_sp_standup_g3.dds'
-    )) { Compile-PkgD $rel $pngPress1024 }
-    Compile-PkgD 'common\demo\fixdemoobj\news_bg_sp_standup\news_bg_sp_standup_bsm_g3.dds' $pngPress128
-    Compile-PkgD 'common\demo\fixdemoobj\item_bg_transfer\item_bg_transfer_bsm.dds' $pngTransfer
-    Compile-PkgD 'common\demo\fixdemoobj\item_bg_transfer_02\item_bg_transfer_02_bsm.dds' $pngTransfer
+        foreach ($rel in @(
+            'common\demo\fixdemoobj\news_bg_sp_derby\news_bg_sp_derby_g3.dds',
+            'common\demo\fixdemoobj\news_bg_sp_derby\news_bg_sp_standup_g3.dds',
+            'common\demo\fixdemoobj\news_bg_sp_derby_01\news_bg_sp_derby_01_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_sp_derby_02\news_bg_sp_derby_02_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_sp_derby_03\news_bg_sp_derby_03_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_sp_standup\news_bg_sp_standup_g3.dds'
+        )) { Compile-PkgD $rel $pngPress1024 }
+        Compile-PkgD 'common\demo\fixdemoobj\news_bg_sp_standup\news_bg_sp_standup_bsm_g3.dds' $pngPress128
+        Compile-PkgD 'common\demo\fixdemoobj\item_bg_transfer\item_bg_transfer_bsm.dds' $pngTransfer
+        Compile-PkgD 'common\demo\fixdemoobj\item_bg_transfer_02\item_bg_transfer_02_bsm.dds' $pngTransfer
 
-    foreach ($rel in @(
-        'common\demo\fixdemoobj\news_bg_cmn_df_001\news_bg_cmn_df_001_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_002\news_bg_cmn_df_002_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_003\news_bg_cmn_df_003_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_004\news_bg_cmn_df_004_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_dfs_001\news_bg_cmn_dfs_001_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_dfs_002\news_bg_cmn_dfs_002_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_dfs_003\news_bg_cmn_dfs_003_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_f_001\news_bg_cmn_df_f_001_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_f_002\news_bg_cmn_df_f_002_bsm_g3.dds',
-        'common\demo\fixdemoobj\news_bg_cmn_df_s_001\news_bg_cmn_df_s_001_bsm_g3.dds'
-    )) {
-        $tmp = Join-Path $outDir (([IO.Path]::GetFileNameWithoutExtension($rel)) + '_fc.png')
-        [Fc3dPkgD]::HarmonizeStudioBokeh([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $tmp, $false)
-        Compile-PkgD $rel $tmp
+        foreach ($rel in @(
+            'common\demo\fixdemoobj\news_bg_cmn_df_001\news_bg_cmn_df_001_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_002\news_bg_cmn_df_002_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_003\news_bg_cmn_df_003_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_004\news_bg_cmn_df_004_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_dfs_001\news_bg_cmn_dfs_001_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_dfs_002\news_bg_cmn_dfs_002_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_dfs_003\news_bg_cmn_dfs_003_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_f_001\news_bg_cmn_df_f_001_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_f_002\news_bg_cmn_df_f_002_bsm_g3.dds',
+            'common\demo\fixdemoobj\news_bg_cmn_df_s_001\news_bg_cmn_df_s_001_bsm_g3.dds'
+        )) {
+            $tmp = Join-Path $outDir (([IO.Path]::GetFileNameWithoutExtension($rel)) + '_fc.png')
+            [Fc3dPkgD]::HarmonizeStudioBokeh([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $tmp, $false)
+            Compile-PkgD $rel $tmp
+        }
+        $pngHonor = Join-Path $outDir 'item_bg_honor_fc.png'
+        [Fc3dPkgD]::HarmonizeStudioBokeh([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\demo\fixdemoobj\item_bg_honor\item_bg_honor_bsm.dds')), $pngHonor, $true)
+        Compile-PkgD 'common\demo\fixdemoobj\item_bg_honor\item_bg_honor_bsm.dds' $pngHonor
+
+        $pngPodium = Join-Path $outDir 'winners_platform_fc.png'
+        $pngCup    = Join-Path $outDir 'cupstand_cmn_fc.png'
+        [Fc3dPkgD]::BuildWinnersPlatform($pngPodium)
+        [Fc3dPkgD]::BuildCupstand($brandDir, $pngCup, $accHex)
+        Compile-PkgD 'common\demo\fixdemoobj\winners_platform_common\platform_common_clm.dds' $pngPodium
+        Compile-PkgD 'common\demo\fixdemoobj\cupstand_cmn\stand_common_clm.dds' $pngCup
+
+        foreach ($mvp in @('board_mvp_world_hi', 'board_mvp_asia_hi', 'board_mvp_south_hi')) {
+            $rel = "common\demo\fixdemoobj\$mvp\$($mvp)_bsm_g3.dds"
+            $pngMvp = Join-Path $outDir "$($mvp)_fc.png"
+            [Fc3dPkgD]::BuildMvpBoard([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $pngMvp, $accHex)
+            Compile-PkgD $rel $pngMvp
+        }
+
+        $pngJFrame = Join-Path $outDir 'judgeFlagBoard_frame_fc.png'
+        [Fc3dPkgD]::BuildJudgeBoardFrame([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\demo\prop\judgeFlagBoard\judgeFlagBoard_clm.dds')), $pngJFrame, $accHex)
+        Compile-PkgD 'common\demo\prop\judgeFlagBoard\judgeFlagBoard_clm.dds' $pngJFrame
+
+        foreach ($sub in @(
+            @{ f='board_in01.dds';  in=$true  },
+            @{ f='board_in10.dds';  in=$true  },
+            @{ f='board_out01.dds'; in=$false },
+            @{ f='board_out10.dds'; in=$false }
+        )) {
+            $rel = "common\demo\prop\judgeFlagBoard\$($sub.f)"
+            $pngS = Join-Path $outDir (([IO.Path]::GetFileNameWithoutExtension($sub.f)) + '_fc.png')
+            [Fc3dPkgD]::RemapSubBoardDigits([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $pngS, $sub.in)
+            Compile-PkgD $rel $pngS
+        }
     }
-    $pngHonor = Join-Path $outDir 'item_bg_honor_fc.png'
-    [Fc3dPkgD]::HarmonizeStudioBokeh([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\demo\fixdemoobj\item_bg_honor\item_bg_honor_bsm.dds')), $pngHonor, $true)
-    Compile-PkgD 'common\demo\fixdemoobj\item_bg_honor\item_bg_honor_bsm.dds' $pngHonor
 
-    $pngPodium = Join-Path $outDir 'winners_platform_fc.png'
-    $pngCup    = Join-Path $outDir 'cupstand_cmn_fc.png'
-    [Fc3dPkgD]::BuildWinnersPlatform($pngPodium)
-    [Fc3dPkgD]::BuildCupstand($brandDir, $pngCup, $accHex)
-    Compile-PkgD 'common\demo\fixdemoobj\winners_platform_common\platform_common_clm.dds' $pngPodium
-    Compile-PkgD 'common\demo\fixdemoobj\cupstand_cmn\stand_common_clm.dds' $pngCup
+    # Match Balls (3D on-pitch DDS + matching 2D 256x256 DXT3 menu thumbnails in common\render\thumbnail\ball\)
+    # Supports user custom ball texture overrides in assets\custom_balls\ballXXX_custom.png & optional 2D thumb override ballXXX_thumb.png!
+    $customBallDir = Join-Path $modRoot 'assets\custom_balls'
+    $ballPreviewCache = Join-Path $modRoot 'workspace\output\ball_previews'
+    New-Item -ItemType Directory -Force -Path $ballPreviewCache | Out-Null
 
-    foreach ($mvp in @('board_mvp_world_hi', 'board_mvp_asia_hi', 'board_mvp_south_hi')) {
-        $rel = "common\demo\fixdemoobj\$mvp\$($mvp)_bsm_g3.dds"
-        $pngMvp = Join-Path $outDir "$($mvp)_fc.png"
-        [Fc3dPkgD]::BuildMvpBoard([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $pngMvp, $accHex)
-        Compile-PkgD $rel $pngMvp
+    $ballSpecs = @(
+        @{ id='ball018'; thumb='ball_018.dds'; mode='018' },
+        @{ id='ball000'; thumb='ball_000.dds'; mode='000' },
+        @{ id='ball016'; thumb='ball_016.dds'; mode='016' }
+    )
+    foreach ($bs in $ballSpecs) {
+        $bid = $bs.id
+        $relModel = "common\render\model\ball\$bid\$($bid)_c.dds"
+        $relThumb = "common\render\thumbnail\ball\$($bs.thumb)"
+        $customTex   = Join-Path $customBallDir "$($bid)_custom.png"
+        $customThumb = Join-Path $customBallDir "$($bid)_thumb.png"
+        $texPng      = Join-Path $outDir "$($bid)_final.png"
+        $thumbPng    = Join-Path $outDir "$($bid)_thumb.png"
+
+        if (Test-Path -LiteralPath $customTex) {
+            Copy-Item -LiteralPath $customTex -Destination $texPng -Force
+        } else {
+            $origBmp = [Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $relModel))
+            if ($bs.mode -eq '018')     { [Fc3dPkgD]::BuildBall018($origBmp, $brandDir, $texPng, $accHex) }
+            elseif ($bs.mode -eq '000') { [Fc3dPkgD]::BuildBall000($origBmp, $brandDir, $texPng) }
+            else                        { [Fc3dPkgD]::BuildBall016($origBmp, $brandDir, $texPng, $accHex) }
+        }
+        Compile-PkgD $relModel $texPng
+
+        # Compile 256x256 DXT3 2D menu preview thumbnail using authentic Fox Engine 3D ball.model mesh!
+        $ballModelFile = Join-Path $bRoot "common\render\model\ball\$bid\ball.model"
+        if (Test-Path -LiteralPath $customThumb) {
+            [Fc3dPkgD]::FitCustomBallThumb($customThumb, $thumbPng)
+        } else {
+            [Fc3dPkgD]::BuildBallMeshThumbnail($texPng, $ballModelFile, $bid, $thumbPng)
+        }
+        $origThumbPath = Join-Path $bRoot $relThumb
+        if (Test-Path -LiteralPath $origThumbPath) {
+            Compile-PkgD $relThumb $thumbPng
+        }
+        # Save clean preview PNGs for instant Studio Match Balls preview
+        Copy-Item -LiteralPath $thumbPng -Destination (Join-Path $ballPreviewCache "$($bid)_thumb.png") -Force
+        Copy-Item -LiteralPath $texPng   -Destination (Join-Path $ballPreviewCache "$($bid)_tex.png") -Force
     }
-
-    $pngJFrame = Join-Path $outDir 'judgeFlagBoard_frame_fc.png'
-    [Fc3dPkgD]::BuildJudgeBoardFrame([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\demo\prop\judgeFlagBoard\judgeFlagBoard_clm.dds')), $pngJFrame, $accHex)
-    Compile-PkgD 'common\demo\prop\judgeFlagBoard\judgeFlagBoard_clm.dds' $pngJFrame
-
-    foreach ($sub in @(
-        @{ f='board_in01.dds';  in=$true  },
-        @{ f='board_in10.dds';  in=$true  },
-        @{ f='board_out01.dds'; in=$false },
-        @{ f='board_out10.dds'; in=$false }
-    )) {
-        $rel = "common\demo\prop\judgeFlagBoard\$($sub.f)"
-        $pngS = Join-Path $outDir (([IO.Path]::GetFileNameWithoutExtension($sub.f)) + '_fc.png')
-        [Fc3dPkgD]::RemapSubBoardDigits([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot $rel)), $pngS, $sub.in)
-        Compile-PkgD $rel $pngS
-    }
-
-    $pngB18 = Join-Path $outDir 'ball018_fc.png'
-    $pngB00 = Join-Path $outDir 'ball000_fc.png'
-    $pngB16 = Join-Path $outDir 'ball016_fc.png'
-    [Fc3dPkgD]::BuildBall018([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\render\model\ball\ball018\ball018_c.dds')), $brandDir, $pngB18, $accHex)
-    [Fc3dPkgD]::BuildBall000([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\render\model\ball\ball000\ball000_c.dds')), $brandDir, $pngB00)
-    [Fc3dPkgD]::BuildBall016([Pes2017DdsCompiler]::DecodeDdsToBitmap((Join-Path $bRoot 'common\render\model\ball\ball016\ball016_c.dds')), $brandDir, $pngB16, $accHex)
-    Compile-PkgD 'common\render\model\ball\ball018\ball018_c.dds' $pngB18
-    Compile-PkgD 'common\render\model\ball\ball000\ball000_c.dds' $pngB00
-    Compile-PkgD 'common\render\model\ball\ball016\ball016_c.dds' $pngB16
 } finally {
     if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
 }

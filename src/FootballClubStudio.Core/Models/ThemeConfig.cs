@@ -20,9 +20,15 @@ public sealed class ThemeConfig
     [JsonPropertyName("presets")]
     public Dictionary<string, AccentPalette> Presets { get; set; } = new()
     {
-        ["FC_Green"] = new() { AccentPrimary = "#11E86A", AccentVolt = "#16FF6E", AccentEmerald = "#0F9A4E", AccentEmeraldDeep = "#0B562E" },
-        ["FC_Cyan"]  = new() { AccentPrimary = "#14D8E8", AccentVolt = "#22F2FF", AccentEmerald = "#0E8E9E", AccentEmeraldDeep = "#0A4C58" },
-        ["FC_Gold"]  = new() { AccentPrimary = "#F2C438", AccentVolt = "#FFD64D", AccentEmerald = "#B38A1E", AccentEmeraldDeep = "#5E480E" },
+        ["FC_Green"]        = new() { AccentPrimary = "#11E86A", AccentVolt = "#16FF6E", AccentEmerald = "#0F9A4E", AccentEmeraldDeep = "#0B562E" },
+        ["FC_Cyan"]         = new() { AccentPrimary = "#14D8E8", AccentVolt = "#22F2FF", AccentEmerald = "#0E8E9E", AccentEmeraldDeep = "#0A4C58" },
+        ["FC_Gold"]         = new() { AccentPrimary = "#F2C438", AccentVolt = "#FFD64D", AccentEmerald = "#B38A1E", AccentEmeraldDeep = "#5E480E" },
+        ["UCL_Blue"]        = new() { AccentPrimary = "#3B82F6", AccentVolt = "#60A5FA", AccentEmerald = "#2563EB", AccentEmeraldDeep = "#1E3A8A" },
+        ["Premier_Purple"]  = new() { AccentPrimary = "#8B5CF6", AccentVolt = "#A78BFA", AccentEmerald = "#6D28D9", AccentEmeraldDeep = "#3B1373" },
+        ["LaLiga_Coral"]    = new() { AccentPrimary = "#FF4B44", AccentVolt = "#FF736E", AccentEmerald = "#CC2E28", AccentEmeraldDeep = "#6B1714" },
+        ["Crimson_Derby"]   = new() { AccentPrimary = "#E11D48", AccentVolt = "#FB3E68", AccentEmerald = "#9F1239", AccentEmeraldDeep = "#560920" },
+        ["Volta_Orange"]    = new() { AccentPrimary = "#F97316", AccentVolt = "#FB923C", AccentEmerald = "#C2410C", AccentEmeraldDeep = "#662308" },
+        ["Platinum_Silver"] = new() { AccentPrimary = "#E2E8F0", AccentVolt = "#F8FAFC", AccentEmerald = "#94A3B8", AccentEmeraldDeep = "#475569" },
     };
 
     [JsonExtensionData]
@@ -67,6 +73,9 @@ public sealed class BrandConfig
 
     [JsonPropertyName("transitionPreset")]
     public string TransitionPreset { get; set; } = "fc_ribbon";
+
+    [JsonPropertyName("sfxProfile")]
+    public string SfxProfile { get; set; } = "pes2006"; // "pes2006" | "ps5" | "vanilla"
 
     [JsonPropertyName("compeChampTitle")]
     public string CompeChampTitle { get; set; } = "FOOTBALL CLUB";

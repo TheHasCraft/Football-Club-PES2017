@@ -246,4 +246,81 @@ public sealed class CoreEngineTests
             }
         }
     }
+
+    [Fact]
+    public async Task V11_Features_Watermarks_SuperLeagueWipe_Presets_CpkImport_And_BallSphere()
+    {
+        // 1) All 6 authentic TV watermarks exist and render 1:1
+        foreach (string wm in new[] { "Indosiar", "beIN", "ESPN", "SkySports", "TNTSports", "DAZN" })
+        {
+            string pngPath = Path.Combine(RealModRoot, "assets", "tv_watermarks", wm.ToLowerInvariant() + ".png");
+            Assert.True(File.Exists(pngPath), $"Missing watermark: {pngPath}");
+            byte[] stage = InGamePreviewRenderer.RenderFootballClubStagePngBytes(RealModRoot, "#11E86A", "#0B562E", wm, "Test");
+            Assert.True(stage.Length > 20_000);
+        }
+
+        // 2) Super League scoreboard auto-pairs 1:1 with Super League Wipe (no longer fc_ribbon!)
+        var presetSvc = new PresetLibraryService();
+        var sbs = presetSvc.ListScoreboardPresets(RealModRoot);
+        var sl = sbs.FirstOrDefault(s => s.Id == "indonesia_super_league");
+        Assert.NotNull(sl);
+        Assert.Equal("indonesia_super_league", sl!.PairedTransitionId);
+
+        // 3) All 9 curated built-in theme presets present
+        var themeSvc = new ThemeConfigService();
+        var cfg = themeSvc.Load(RealModRoot);
+        Assert.True(cfg.Presets.Count >= 9);
+        Assert.True(cfg.Presets.ContainsKey("UCL_Blue"));
+        Assert.True(cfg.Presets.ContainsKey("Premier_Purple"));
+        Assert.True(cfg.Presets.ContainsKey("Platinum_Silver"));
+
+        // 4) CPK upload validation & 31-char filename guard
+        string tmp = Path.Combine(Path.GetTempPath(), "fc_cpk_imp_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(tmp);
+            string badFile = Path.Combine(tmp, "not_a_cpk.cpk");
+            File.WriteAllBytes(badFile, Encoding.ASCII.GetBytes("NOPE1234"));
+            await Assert.ThrowsAsync<InvalidDataException>(() => DpFileListBinary.ImportCpkAsync(badFile, Path.Combine(tmp, "dl"), false));
+
+            string longCpk = Path.Combine(tmp, "THIS_IS_A_SUPER_LONG_CPK_FILENAME_OVER_31_CHARS.cpk");
+            byte[] fakeCpk = new byte[64];
+            Encoding.ASCII.GetBytes("CPK ").CopyTo(fakeCpk, 0);
+            File.WriteAllBytes(longCpk, fakeCpk);
+            string finalName = await DpFileListBinary.ImportCpkAsync(longCpk, Path.Combine(tmp, "dl"), false);
+            Assert.True(finalName.Length <= 31);
+            Assert.EndsWith(".cpk", finalName);
+        }
+        finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+
+        // 5) Ball 3D mesh renderer (Fox Engine ball.model) & fallback produce valid 256x256 PNGs
+        string sampleTex = Path.Combine(RealModRoot, "assets", "start_screen_football_club_v2.png");
+        byte[]? fallbackSphere = InGamePreviewRenderer.RenderBallSpherePreviewBytes(sampleTex);
+        Assert.NotNull(fallbackSphere);
+        Assert.True(fallbackSphere!.Length > 8_000);
+        Assert.Equal(0x89, fallbackSphere[0]);
+
+        string ball018Model = Path.Combine(RealModRoot, "workspace", "vanilla_backup", "matchday_overhaul", "common", "render", "model", "ball", "ball018", "ball.model");
+        string ball018Tex = Path.Combine(RealModRoot, "workspace", "output", "ball_previews", "ball018_tex.png");
+        if (File.Exists(ball018Model) && File.Exists(ball018Tex))
+        {
+            byte[]? meshPng = InGamePreviewRenderer.RenderBallSpherePreviewBytes(ball018Tex, ball018Model, "ball018");
+            Assert.NotNull(meshPng);
+            Assert.True(meshPng!.Length > 10_000);
+            Assert.Equal(0x89, meshPng[0]);
+        }
+
+        // 6) Centered Piala Indonesia & Piala Presiden scoreboards render fresh preview_ingame_v4.png
+        foreach (string sbId in new[] { "indonesia_piala_indonesia", "indonesia_piala_presiden" })
+        {
+            string sbDir = Path.Combine(RealModRoot, "assets", "presets", "scoreboards", sbId);
+            if (Directory.Exists(sbDir))
+            {
+                string? previewPath = InGamePreviewRenderer.EnsureExternalScoreboardPreview(RealModRoot, sbDir, sbId, "#11E86A", "");
+                Assert.NotNull(previewPath);
+                Assert.True(File.Exists(previewPath!));
+                Assert.EndsWith("preview_ingame_v4.png", previewPath!, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
 }

@@ -30,6 +30,8 @@ assets/bg_common_submenu_ref.jpg
 
 # Personal user overrides
 assets/custom_photos/
+assets/custom_balls/
+assets/custom_sfx/
 assets/tile_focus_overrides.json
 assets/custom_tv_bug.png
 

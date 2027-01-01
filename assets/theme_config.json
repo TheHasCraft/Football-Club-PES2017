@@ -1,53 +1,90 @@
 {
-    "version":  "2.0",
-    "preset":  "FC_Green",
-    "brand":  {
-                  "name":  "FOOTBALL CLUB",
-                  "gameName":  "Football Club",
-                  "gameNameUpper":  "FOOTBALL CLUB",
-                  "titleCopyright":  "© TheHasCraft",
-                  "hideTitleVersion":  true,
-                  "tvBugDefault":  "PESN",
-                  "scoreboardPreset":  "fc_stacked",
-                  "transitionPreset":  "fc_ribbon",
-                  "compeChampTitle":  "FOOTBALL CLUB",
-                  "compeChampSub":  "CHAMPIONSHIP",
-                  "compeClubSub":  "CLUB OPEN",
-                  "compeNationalSub":  "INTERNATIONAL OPEN",
-                  "compeCupSub":  "CHAMPIONS CUP"
-              },
-    "colors":  {
-                   "accentPrimary":  "#11E86A",
-                   "accentVolt":  "#16FF6E",
-                   "accentEmerald":  "#0F9A4E",
-                   "accentEmeraldDeep":  "#0B562E",
-                   "obsidian":  "#0D1014",
-                   "obsidianCard":  "#111317",
-                   "obsidianSlate":  "#161E28",
-                   "silver":  "#DCE6F2",
-                   "white":  "#FFFFFF",
-                   "crimson":  "#EE2B3B",
-                   "amber":  "#FFE01B",
-                   "darkNavyText":  "#09121E"
-               },
-    "presets":  {
-                    "FC_Cyan":  {
-                                    "accentPrimary":  "#14D8E8",
-                                    "accentVolt":  "#22F2FF",
-                                    "accentEmerald":  "#0E8E9E",
-                                    "accentEmeraldDeep":  "#0A4C58"
-                                },
-                    "FC_Gold":  {
-                                    "accentPrimary":  "#F2C438",
-                                    "accentVolt":  "#FFD64D",
-                                    "accentEmerald":  "#B38A1E",
-                                    "accentEmeraldDeep":  "#5E480E"
-                                },
-                    "FC_Green":  {
-                                     "accentPrimary":  "#11E86A",
-                                     "accentVolt":  "#16FF6E",
-                                     "accentEmerald":  "#0F9A4E",
-                                     "accentEmeraldDeep":  "#0B562E"
-                                 }
-                }
+  "version": "2.0",
+  "preset": "FC_Green",
+  "brand": {
+    "name": "FOOTBALL CLUB",
+    "gameName": "Football Club",
+    "gameNameUpper": "FOOTBALL CLUB",
+    "titleCopyright": "© TheHasCraft",
+    "hideTitleVersion": true,
+    "tvBugDefault": "PESN",
+    "scoreboardPreset": "fc_stacked",
+    "transitionPreset": "fc_ribbon",
+    "sfxProfile": "pes2006",
+    "compeChampTitle": "FOOTBALL CLUB",
+    "compeChampSub": "CHAMPIONSHIP",
+    "compeClubSub": "CLUB OPEN",
+    "compeNationalSub": "INTERNATIONAL OPEN",
+    "compeCupSub": "CHAMPIONS CUP"
+  },
+  "colors": {
+    "accentPrimary": "#11E86A",
+    "accentVolt": "#16FF6E",
+    "accentEmerald": "#0F9A4E",
+    "accentEmeraldDeep": "#0B562E",
+    "obsidian": "#0D1014",
+    "obsidianCard": "#111317",
+    "obsidianSlate": "#161E28",
+    "silver": "#DCE6F2",
+    "white": "#FFFFFF",
+    "crimson": "#EE2B3B",
+    "amber": "#FFE01B",
+    "darkNavyText": "#09121E"
+  },
+  "presets": {
+    "FC_Green": {
+      "accentPrimary": "#11E86A",
+      "accentVolt": "#16FF6E",
+      "accentEmerald": "#0F9A4E",
+      "accentEmeraldDeep": "#0B562E"
+    },
+    "FC_Cyan": {
+      "accentPrimary": "#14D8E8",
+      "accentVolt": "#22F2FF",
+      "accentEmerald": "#0E8E9E",
+      "accentEmeraldDeep": "#0A4C58"
+    },
+    "FC_Gold": {
+      "accentPrimary": "#F2C438",
+      "accentVolt": "#FFD64D",
+      "accentEmerald": "#B38A1E",
+      "accentEmeraldDeep": "#5E480E"
+    },
+    "UCL_Blue": {
+      "accentPrimary": "#3B82F6",
+      "accentVolt": "#60A5FA",
+      "accentEmerald": "#2563EB",
+      "accentEmeraldDeep": "#1E3A8A"
+    },
+    "Premier_Purple": {
+      "accentPrimary": "#8B5CF6",
+      "accentVolt": "#A78BFA",
+      "accentEmerald": "#6D28D9",
+      "accentEmeraldDeep": "#3B1373"
+    },
+    "LaLiga_Coral": {
+      "accentPrimary": "#FF4B44",
+      "accentVolt": "#FF736E",
+      "accentEmerald": "#CC2E28",
+      "accentEmeraldDeep": "#6B1714"
+    },
+    "Crimson_Derby": {
+      "accentPrimary": "#E11D48",
+      "accentVolt": "#FB3E68",
+      "accentEmerald": "#9F1239",
+      "accentEmeraldDeep": "#560920"
+    },
+    "Volta_Orange": {
+      "accentPrimary": "#F97316",
+      "accentVolt": "#FB923C",
+      "accentEmerald": "#C2410C",
+      "accentEmeraldDeep": "#662308"
+    },
+    "Platinum_Silver": {
+      "accentPrimary": "#E2E8F0",
+      "accentVolt": "#F8FAFC",
+      "accentEmerald": "#94A3B8",
+      "accentEmeraldDeep": "#475569"
+    }
+  }
 }

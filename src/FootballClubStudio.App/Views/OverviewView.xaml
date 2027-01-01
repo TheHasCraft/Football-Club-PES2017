@@ -225,43 +225,29 @@
     <Border Grid.Column="1" Background="{StaticResource ShadcnSidebar}" BorderBrush="{StaticResource ShadcnBorder}" BorderThickness="1,0,0,0" Padding="20,22">
       <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
-          <TextBlock Text="{Binding [OvProfiles], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnSectionTitle}" Margin="0,0,0,12" />
+          <TextBlock Text="{Binding [OvProfiles], Source={x:Static loc:Loc.Instance}}" Style="{StaticResource ShadcnSectionTitle}" Margin="0,0,0,10" />
 
-          <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding GreenPresetTag}" Margin="0,0,0,8"
-                  Command="{Binding SelectPresetCommand}" CommandParameter="FC_Green">
-            <DockPanel LastChildFill="True">
-              <Ellipse Width="10" Height="10" Fill="#11E86A" Margin="0,0,10,0" VerticalAlignment="Center" />
-              <TextBlock Text="#11E86A" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-              <StackPanel>
-                <TextBlock Text="Football Club Green" FontWeight="Medium" FontSize="12.5" />
-                <TextBlock Text="Default signature" Style="{StaticResource ShadcnMutedText}" FontSize="11" />
-              </StackPanel>
-            </DockPanel>
-          </Button>
-
-          <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding CyanPresetTag}" Margin="0,0,0,8"
-                  Command="{Binding SelectPresetCommand}" CommandParameter="FC_Cyan">
-            <DockPanel LastChildFill="True">
-              <Ellipse Width="10" Height="10" Fill="#14D8E8" Margin="0,0,10,0" VerticalAlignment="Center" />
-              <TextBlock Text="#14D8E8" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-              <StackPanel>
-                <TextBlock Text="Broadcast Cyan" FontWeight="Medium" FontSize="12.5" />
-                <TextBlock Text="Cool studio tone" Style="{StaticResource ShadcnMutedText}" FontSize="11" />
-              </StackPanel>
-            </DockPanel>
-          </Button>
-
-          <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding GoldPresetTag}" Margin="0,0,0,14"
-                  Command="{Binding SelectPresetCommand}" CommandParameter="FC_Gold">
-            <DockPanel LastChildFill="True">
-              <Ellipse Width="10" Height="10" Fill="#F2C438" Margin="0,0,10,0" VerticalAlignment="Center" />
-              <TextBlock Text="#F2C438" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
-              <StackPanel>
-                <TextBlock Text="Ultimate Gold" FontWeight="Medium" FontSize="12.5" />
-                <TextBlock Text="Championship edition" Style="{StaticResource ShadcnMutedText}" FontSize="11" />
-              </StackPanel>
-            </DockPanel>
-          </Button>
+          <ScrollViewer MaxHeight="310" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Margin="0,0,0,14">
+            <ItemsControl ItemsSource="{Binding ThemePresets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource ShadcnPresetRowButton}" Tag="{Binding ActiveTag}" Margin="0,0,0,7"
+                          Command="{Binding DataContext.SelectPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          CommandParameter="{Binding Id}">
+                    <DockPanel LastChildFill="True">
+                      <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center"
+                               Fill="{Binding AccentPrimaryHex, Converter={StaticResource HexToBrush}}" />
+                      <TextBlock Text="{Binding AccentPrimaryHex}" DockPanel.Dock="Right" Style="{StaticResource ShadcnMono}" VerticalAlignment="Center" />
+                      <StackPanel>
+                        <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource ShadcnMutedText}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
 
           <UniformGrid Columns="2" Margin="0,0,0,20">
             <Button Style="{StaticResource ShadcnOutlineButton}" Margin="0,0,4,0"

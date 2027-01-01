@@ -147,6 +147,24 @@ public static class FcBroadcastPkgA {
         }
     }
 
+    static void DrawBrandFitRight(Graphics g, string pngPath, float rightX, float y, float maxW, float maxH, float opacity) {
+        using (var img = new Bitmap(pngPath)) {
+            float sc = Math.Min(maxW / img.Width, maxH / img.Height);
+            float dw = img.Width * sc, dh = img.Height * sc;
+            float dx = rightX - dw, dy = y + (maxH - dh) * 0.5f;
+            if (opacity >= 0.999f) {
+                g.DrawImage(img, dx, dy, dw, dh);
+            } else {
+                var cm = new ColorMatrix { Matrix33 = opacity };
+                using (var ia = new ImageAttributes()) {
+                    ia.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+                    g.DrawImage(img, new Rectangle((int)Math.Round(dx), (int)Math.Round(dy), (int)Math.Round(dw), (int)Math.Round(dh)),
+                                0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
+                }
+            }
+        }
+    }
+
     static void DrawBrandIconCentered(Graphics g, string iconPngPath, float cx, float cy, float targetH, float opacity) {
         using (var img = new Bitmap(iconPngPath)) {
             float sc = targetH / img.Height;
@@ -433,92 +451,21 @@ public static class FcBroadcastPkgA {
                     g.DrawLine(pDiv,   73.0f, 121.0f, 73.0f, 146.0f);
                 }
                 DrawBrandFit(g, Path.Combine(brandDir, "lockup_white.png"), 82f, 119f, 158f, 29f, 0.96f);
-            } else if (mode == "BEIN") {
-                // Authentic beIN SPORTS broadcast bug: Live dot + Purple Pill "beIN" + Bold White "SPORTS"
-                using (var brSh = new SolidBrush(Color.FromArgb(145, 0, 0, 0))) g.FillRectangle(brSh, 14f, 121f, 214f, 32f);
-                using (var brPur = new SolidBrush(Color.FromArgb(245, 92, 45, 145))) g.FillRectangle(brPur, 12f, 119f, 76f, 31f);
-                using (var brBg  = new SolidBrush(Color.FromArgb(228, 16, 16, 22)))  g.FillRectangle(brBg, 88f, 119f, 138f, 31f);
-                using (var brRed = new SolidBrush(liveRed)) g.FillEllipse(brRed, 198f, 129f, 9f, 9f);
-                using (var fBe = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fSp = new Font("Bahnschrift", 17f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brW = new SolidBrush(white)) {
-                    g.DrawString("beIN", fBe, brW, new RectangleF(12f, 119f, 76f, 31f), sf);
-                    g.DrawString("SPORTS", fSp, brW, new RectangleF(92f, 119f, 98f, 31f), sf);
-                }
-            } else if (mode == "ESPN") {
-                // Authentic ESPN LIVE italic sports broadcast bug
-                using (var brSh = new SolidBrush(Color.FromArgb(155, 0, 0, 0))) g.FillRectangle(brSh, 14f, 120f, 196f, 32f);
-                using (var brRed = new SolidBrush(Color.FromArgb(245, 214, 24, 34))) g.FillRectangle(brRed, 12f, 118f, 118f, 31f);
-                using (var brBlk = new SolidBrush(Color.FromArgb(232, 14, 15, 19))) g.FillRectangle(brBlk, 130f, 118f, 78f, 31f);
-                using (var fE = new Font("Arial Black", 21f, FontStyle.Italic | FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fL = new Font("Bahnschrift", 16f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brW = new SolidBrush(white)) {
-                    g.DrawString("ESPN", fE, brW, new RectangleF(12f, 118f, 118f, 31f), sf);
-                    g.DrawString("LIVE", fL, brW, new RectangleF(130f, 118f, 78f, 31f), sf);
-                }
-            } else if (mode == "SKYSPORTS") {
-                // Classic Sky Sports blue/red split broadcast bar + LIVE
-                using (var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) g.FillRectangle(brSh, 14f, 120f, 224f, 32f);
-                using (var brBlu = new SolidBrush(Color.FromArgb(245, 18, 66, 168))) g.FillRectangle(brBlu, 12f, 118f, 58f, 31f);
-                using (var brRed = new SolidBrush(Color.FromArgb(245, 206, 20, 32))) g.FillRectangle(brRed, 70f, 118f, 96f, 31f);
-                using (var brBlk = new SolidBrush(Color.FromArgb(230, 14, 15, 19))) g.FillRectangle(brBlk, 166f, 118f, 70f, 31f);
-                using (var fS = new Font("Segoe UI", 19f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brW = new SolidBrush(white)) {
-                    g.DrawString("sky", fS, brW, new RectangleF(12f, 118f, 58f, 31f), sf);
-                    g.DrawString("sports", fS, brW, new RectangleF(70f, 118f, 96f, 31f), sf);
-                    g.DrawString("LIVE", fL, brW, new RectangleF(166f, 118f, 70f, 31f), sf);
-                }
-            } else if (mode == "TNTSPORTS") {
-                // Modern high-contrast TNT SPORTS broadcast watermark
-                using (var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) g.FillRectangle(brSh, 14f, 120f, 222f, 32f);
-                using (var brBlk = new SolidBrush(Color.FromArgb(242, 14, 16, 22))) g.FillRectangle(brBlk, 12f, 118f, 152f, 31f);
-                using (var brRed = new SolidBrush(Color.FromArgb(245, 220, 28, 52))) g.FillRectangle(brRed, 164f, 118f, 70f, 31f);
-                using (var fT = new Font("Bahnschrift", 18f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brW = new SolidBrush(white)) {
-                    g.DrawString("TNT SPORTS", fT, brW, new RectangleF(12f, 118f, 152f, 31f), sf);
-                    g.DrawString("LIVE", fL, brW, new RectangleF(164f, 118f, 70f, 31f), sf);
-                }
-            } else if (mode == "INDOSIAR") {
-                // Indonesian Broadcast INDOSIAR tri-stripe emblem + LIVE
-                using (var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0))) g.FillRectangle(brSh, 14f, 120f, 214f, 32f);
-                using (var brBg = new SolidBrush(Color.FromArgb(238, 245, 248, 252))) g.FillRectangle(brBg, 12f, 118f, 146f, 31f);
-                using (var brR = new SolidBrush(Color.FromArgb(245, 220, 32, 42))) g.FillRectangle(brR, 12f, 118f, 146f, 5f);
-                using (var brG = new SolidBrush(Color.FromArgb(245, 22, 163, 74))) g.FillRectangle(brG, 12f, 144f, 146f, 5f);
-                using (var brRed = new SolidBrush(liveRed)) g.FillRectangle(brRed, 158f, 118f, 68f, 31f);
-                using (var fI = new Font("Arial Black", 16f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brNavy = new SolidBrush(Color.FromArgb(255, 14, 48, 128)))
-                using (var brW = new SolidBrush(white)) {
-                    g.DrawString("INDOSIAR", fI, brNavy, new RectangleF(12f, 120f, 146f, 27f), sf);
-                    g.DrawString("LIVE", fL, brW, new RectangleF(158f, 118f, 68f, 31f), sf);
-                }
-            } else if (mode == "DAZN") {
-                // Minimalist monochrome DAZN broadcast box + LIVE
-                using (var brSh = new SolidBrush(Color.FromArgb(155, 0, 0, 0))) g.FillRectangle(brSh, 14f, 120f, 180f, 32f);
-                using (var brW = new SolidBrush(white)) g.FillRectangle(brW, 12f, 118f, 94f, 31f);
-                using (var brBlk = new SolidBrush(Color.FromArgb(240, 12, 14, 18))) g.FillRectangle(brBlk, 106f, 118f, 86f, 31f);
-                using (var fD = new Font("Arial Black", 18f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var brD = new SolidBrush(Color.FromArgb(255, 10, 12, 16)))
-                using (var brW2 = new SolidBrush(white)) {
-                    g.DrawString("DAZN", fD, brD, new RectangleF(12f, 118f, 94f, 31f), sf);
-                    g.DrawString("LIVE", fL, brW2, new RectangleF(106f, 118f, 86f, 31f), sf);
+            } else if (mode == "BEIN" || mode == "ESPN" || mode == "SKYSPORTS" || mode == "TNTSPORTS" || mode == "INDOSIAR" || mode == "DAZN") {
+                // Single-Source-of-Truth authentic TV watermark PNGs (assets\tv_watermarks\<id>.png) — 100% 1:1 with Studio preview!
+                string wmPng = Path.Combine(Path.GetDirectoryName(brandDir), "tv_watermarks", mode.ToLowerInvariant() + ".png");
+                if (File.Exists(wmPng)) {
+                    DrawBrandFitRight(g, wmPng, 248f, 115f, 238f, 51f, 0.99f);
+                } else {
+                    DrawBrandFitRight(g, Path.Combine(brandDir, "lockup_white.png"), 244f, 119f, 180f, 30f, 0.96f);
                 }
             } else if (mode == "CUSTOM") {
-                // Custom user-supplied TV channel logo PNG (assets\custom_tv_bug.png) fitted cleanly with broadcast shadow
+                // Custom user-supplied TV channel logo PNG (assets\custom_tv_bug.png) fitted cleanly right-aligned
                 string customLogo = Path.Combine(Path.GetDirectoryName(brandDir), "custom_tv_bug.png");
                 if (File.Exists(customLogo)) {
-                    DrawBrandFit(g, customLogo, 10f, 115f, 238f, 44f, 0.98f);
+                    DrawBrandFitRight(g, customLogo, 248f, 115f, 238f, 51f, 0.98f);
                 } else {
-                    DrawBrandFit(g, Path.Combine(brandDir, "lockup_white.png"), 18f, 119f, 180f, 30f, 0.96f);
+                    DrawBrandFitRight(g, Path.Combine(brandDir, "lockup_white.png"), 244f, 119f, 180f, 30f, 0.96f);
                 }
             }
 
@@ -753,6 +700,11 @@ if ($ThemePreset) { $env:PES2017_THEME_PRESET = $ThemePreset }
 try {
     powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'fc_brand_logo.ps1')
     if ($LASTEXITCODE -ne 0) { throw "fc_brand_logo.ps1 failed" }
+    $wmDir = Join-Path $modRoot 'assets\tv_watermarks'
+    if (!(Test-Path -LiteralPath (Join-Path $wmDir 'indosiar.png'))) {
+        powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build_tv_watermarks.ps1')
+        if ($LASTEXITCODE -ne 0) { throw "build_tv_watermarks.ps1 failed" }
+    }
 } finally {
     if ($null -eq $prevBrandEnv) { Remove-Item Env:PES2017_THEME_PRESET -ErrorAction SilentlyContinue }
     else { $env:PES2017_THEME_PRESET = $prevBrandEnv }

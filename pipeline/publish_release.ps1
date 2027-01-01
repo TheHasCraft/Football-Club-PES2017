@@ -1,13 +1,13 @@
 ﻿<#
   Publishes a clean, self-contained Windows x64 Portable Release of Football Club Studio.
   End users require ZERO .NET Runtime installation — just extract & run FootballClubStudio.exe!
-  Output: dist\FootballClubStudio-v1.0.0-win-x64\
+  Output: dist\FootballClubStudio-v1.1.0-win-x64\
 
   Usage:
     powershell -ExecutionPolicy Bypass -File .\pipeline\publish_release.ps1 [-SingleFile] [-Zip]
 #>
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [switch]$SingleFile,
     [switch]$Zip
 )
@@ -45,7 +45,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit $LASTEXITCODE)" }
 
 # 2) Bundle clean assets/ (keeping official artwork + bundled Broadcast Packs, excluding stale generated PNGs & personal overrides) & pipeline/
 Write-Host "[2/4] Bundling clean assets/ and pipeline/..." -ForegroundColor Cyan
-$excludeDirs  = @('custom_photos', 'brand_flat', 'ingame_ui', 'matchday_pkgA', 'matchday_pkgB', 'menu_compes')
+$excludeDirs  = @('custom_photos', 'custom_balls', 'custom_sfx', 'brand_flat', 'ingame_ui', 'matchday_pkgA', 'matchday_pkgB', 'menu_compes')
 $excludeFiles = @(
     'preview_ingame*.png', 'preview_wipe.png', 'tile_focus_overrides.json',
     'custom_tv_bug.png', 'intro_video_clean.mp4', 'bg_common_submenu_ref.jpg',
@@ -75,6 +75,7 @@ if (Test-Path -LiteralPath $distCfgPath) {
     $cfgObj.brand.tvBugDefault     = 'PESN'
     $cfgObj.brand.scoreboardPreset = 'fc_stacked'
     $cfgObj.brand.transitionPreset = 'fc_ribbon'
+    $cfgObj.brand.sfxProfile       = 'pes2006'
     $cfgObj.brand.hideTitleVersion = $true
     [IO.File]::WriteAllText($distCfgPath, ($cfgObj | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
     Write-Host "  Reset portable assets\theme_config.json -> canonical default FC_Green (PESN / fc_stacked / fc_ribbon)." -ForegroundColor Green

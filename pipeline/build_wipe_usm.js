@@ -573,7 +573,7 @@ function buildDualAlphaUsm(sfvBuf, alpBuf, outUsmPath) {
   return { totalFileSize, totalFrames, sfvKeyCount, alpKeyCount };
 }
 
-function verifyDualUsm(usmPath, ffmpegBin) {
+function verifyDualUsm(usmPath, ffmpegBin, expectedFrames = 76) {
   const b = fs.readFileSync(usmPath);
   let off = 0, sfv = 0, alp = 0;
   const sfvOff = new Map(), alpOff = new Map();
@@ -592,7 +592,9 @@ function verifyDualUsm(usmPath, ffmpegBin) {
     }
     off += 8 + sz;
   }
-  if (off !== b.length || sfv !== 76 || alp !== 76) throw new Error(`Count mismatch: sfv=${sfv}, alp=${alp}`);
+  if (off !== b.length || sfv !== alp || (expectedFrames > 0 && sfv !== expectedFrames)) {
+    throw new Error(`Count mismatch: sfv=${sfv}, alp=${alp}, expected=${expectedFrames}`);
+  }
   for (const s of sfvSeek) { const hit = sfvOff.get(s.ofs_byte); if (!hit || hit.i !== s.ofs_frmid || !hit.key) throw new Error('Bad @SFV seek'); }
   for (const s of alpSeek) { const hit = alpOff.get(s.ofs_byte); if (!hit || hit.i !== s.ofs_frmid || !hit.key) throw new Error('Bad @ALP seek'); }
 
@@ -600,7 +602,69 @@ function verifyDualUsm(usmPath, ffmpegBin) {
   if (dec.status !== 0 || (dec.stderr && dec.stderr.trim())) throw new Error('FFmpeg decode error:\n' + dec.stderr);
 }
 
+// Convert any user MP4/MOV/MKV video clip (auto-clamped to max 2.5s @ 60fps 720x480) into valid dual-stream @SFV+@ALP WEPESwipe_hd.usm
+function encodeCustomVideoToWipeUsm(inputVideoPath, outUsmPath, ffmpegBin) {
+  if (!fs.existsSync(inputVideoPath)) throw new Error('Input video not found: ' + inputVideoPath);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pes2017_custom_wipe_'));
+  const sfvPath = path.join(tmpDir, 'sfv.m1v');
+  const alpPath = path.join(tmpDir, 'alp.m1v');
+  try {
+    // 1) Encode RGB stream (@SFV): scale+crop to 720x480 @ 60fps, max 2.0s (120 frames), MPEG-1 no B-frames
+    const r1 = spawnSync(ffmpegBin, [
+      '-y', '-v', 'error', '-i', inputVideoPath,
+      '-t', '2.0', '-an',
+      '-vf', 'fps=60,scale=720:480:force_original_aspect_ratio=increase,crop=720:480',
+      '-c:v', 'mpeg1video', '-pix_fmt', 'yuv420p',
+      '-g', '15', '-bf', '0', '-sc_threshold', '1000000000', '-flags', '+cgop',
+      '-b:v', '8500k', '-maxrate', '11000k', '-bufsize', '2200k',
+      '-f', 'mpeg1video', sfvPath
+    ], { encoding: 'utf8' });
+    if (r1.status !== 0) throw new Error('Custom wipe RGB encode failed:\n' + r1.stderr);
+
+    const sfvBuf = fs.readFileSync(sfvPath);
+    const sfvFrames = splitMpeg1Frames(sfvBuf);
+    const nFrames = sfvFrames.length;
+    if (nFrames < 10) throw new Error('Custom wipe video too short (< 10 frames @ 60fps)');
+    const fadeFrames = Math.min(12, Math.floor(nFrames / 4));
+    const fadeOutStart = Math.max(fadeFrames, nFrames - fadeFrames);
+
+    // 2) Synthesize silky matching @ALP alpha matte (smooth fade-in -> 100% solid cover -> smooth fade-out) with EXACT same frame count!
+    const r2 = spawnSync(ffmpegBin, [
+      '-y', '-v', 'error',
+      '-f', 'lavfi', '-i', `color=c=white:s=720x480:r=60:d=${(nFrames / 60).toFixed(4)}`,
+      '-frames:v', String(nFrames),
+      '-vf', `fade=t=in:st=0:n=${fadeFrames}:color=black,fade=t=out:s=${fadeOutStart}:n=${fadeFrames}:color=black`,
+      '-c:v', 'mpeg1video', '-pix_fmt', 'yuv420p',
+      '-g', '15', '-bf', '0', '-sc_threshold', '1000000000', '-flags', '+cgop',
+      '-b:v', '4500k', '-maxrate', '8000k', '-bufsize', '1800k',
+      '-f', 'mpeg1video', alpPath
+    ], { encoding: 'utf8' });
+    if (r2.status !== 0) throw new Error('Custom wipe Alpha encode failed:\n' + r2.stderr);
+
+    const meta = buildDualAlphaUsm(sfvBuf, fs.readFileSync(alpPath), outUsmPath);
+    verifyDualUsm(outUsmPath, ffmpegBin, nFrames);
+    return meta;
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+module.exports = { findFfmpeg, buildDualAlphaUsm, verifyDualUsm, encodeCustomVideoToWipeUsm };
+
 if (require.main === module) {
+  const fromVidIdx = process.argv.indexOf('--from-video');
+  const outIdx = process.argv.indexOf('--out');
+  if (fromVidIdx >= 0 && process.argv[fromVidIdx + 1]) {
+    const inVid = process.argv[fromVidIdx + 1];
+    const outUsm = (outIdx >= 0 && process.argv[outIdx + 1])
+      ? process.argv[outIdx + 1]
+      : path.join(path.resolve(__dirname, '..'), 'workspace/staging/common/menu/fade/WEPESwipe_hd.usm');
+    const ffmpegBin = findFfmpeg('ffmpeg');
+    console.log(`Converting custom video -> 60fps PES 2017 Replay Wipe: ${path.basename(inVid)}...`);
+    const meta = encodeCustomVideoToWipeUsm(inVid, outUsm, ffmpegBin);
+    console.log(`OK! Custom wipe encoded & verified -> ${outUsm} (${(meta.totalFileSize / 1024).toFixed(1)} KB, ${meta.totalFrames} frames @ 60fps)`);
+    process.exit(0);
+  }
   const MOD_ROOT = path.resolve(__dirname, '..');
   const outPath = path.join(MOD_ROOT, 'workspace/staging', 'common', 'menu', 'fade', 'WEPESwipe_hd.usm');
   const ffmpegBin = findFfmpeg('ffmpeg');

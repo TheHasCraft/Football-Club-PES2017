@@ -51,6 +51,30 @@ public static class NoLockImageLoader
     }
 }
 
+public sealed partial class ThemePresetItemVm : ObservableObject
+{
+    public string Id { get; }
+    public string DisplayName { get; }
+    public string Subtitle { get; }
+    public string AccentPrimaryHex { get; }
+    public bool IsBuiltIn { get; }
+    public bool CanDelete => !IsBuiltIn && !Id.Equals("FC_Custom", StringComparison.OrdinalIgnoreCase);
+    public string ActiveTag => IsSelected ? "Active" : "";
+
+    [ObservableProperty] private bool _isSelected;
+    partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(ActiveTag));
+
+    public ThemePresetItemVm(string id, string displayName, string subtitle, string accentPrimaryHex, bool isBuiltIn, bool isSelected)
+    {
+        Id = id;
+        DisplayName = displayName;
+        Subtitle = subtitle;
+        AccentPrimaryHex = accentPrimaryHex;
+        IsBuiltIn = isBuiltIn;
+        _isSelected = isSelected;
+    }
+}
+
 public sealed partial class TvBugPresetVm : ObservableObject
 {
     public string Id { get; }
@@ -205,6 +229,34 @@ public sealed partial class TransitionPresetVm : ObservableObject
     }
 }
 
+public sealed partial class MatchBallSlotVm : ObservableObject
+{
+    public string Id { get; }
+    public string DisplayName { get; }
+    public string SlotDetail { get; }
+    public string ActiveTag => IsSelected ? "Active" : "";
+
+    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] private bool _hasCustomTexture;
+    [ObservableProperty] private bool _hasCustomThumb;
+    [ObservableProperty] private BitmapSource? _spherePreview;
+    [ObservableProperty] private BitmapSource? _flatTexturePreview;
+
+    public bool HasAnyOverride => HasCustomTexture || HasCustomThumb;
+
+    partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(ActiveTag));
+    partial void OnHasCustomTextureChanged(bool value) => OnPropertyChanged(nameof(HasAnyOverride));
+    partial void OnHasCustomThumbChanged(bool value) => OnPropertyChanged(nameof(HasAnyOverride));
+
+    public MatchBallSlotVm(string id, string displayName, string slotDetail, bool isSelected)
+    {
+        Id = id;
+        DisplayName = displayName;
+        SlotDetail = slotDetail;
+        _isSelected = isSelected;
+    }
+}
+
 public sealed partial class DpEntryItemVm : ObservableObject
 {
     public DpFileListEntry Model { get; }
@@ -213,6 +265,7 @@ public sealed partial class DpEntryItemVm : ObservableObject
     public string SizeFormatted => Model.SizeFormatted;
     public string Tag => Model.Tag;
     public bool IsOurMod => Model.IsOurMod;
+    public bool CanDelete => !Model.IsOurMod && Model.ExistsOnDisk;
     public bool IsT99Patch => Model.IsT99Patch;
     public bool ExistsOnDisk => Model.ExistsOnDisk;
 

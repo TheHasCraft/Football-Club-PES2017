@@ -112,17 +112,109 @@ public static class DpFileListBinary
             Buffer.BlockCopy(nameBytes, 0, outBuf, off + 16, copyLen);
         }
 
+        // Keep an automatic backup before overwriting existing DpFileList.bin
+        string bkpPath = dpPath + ".Backup";
+        if (File.Exists(dpPath) && !File.Exists(bkpPath))
+        {
+            try { File.Copy(dpPath, bkpPath, overwrite: false); } catch { }
+        }
+
         File.WriteAllBytes(dpPath, outBuf);
 
         if (syncBarisGeneratorXml)
         {
-            TrySyncBarisSettingsXml(gameInstallDir, entries);
+            TrySyncBarisSettingsXml(gameInstallDir, entries, dlcCode);
         }
 
         return ComputeHealth(entries, true, dlcCode);
     }
 
-    private static void TrySyncBarisSettingsXml(string gameInstallDir, IReadOnlyList<DpFileListEntry> entries)
+    public static bool IsValidCpkHeader(string filePath)
+    {
+        try
+        {
+            using var fs = File.OpenRead(filePath);
+            Span<byte> hdr = stackalloc byte[4];
+            return fs.Read(hdr) == 4 && hdr[0] == 'C' && hdr[1] == 'P' && hdr[2] == 'K' && hdr[3] == ' ';
+        }
+        catch { return false; }
+    }
+
+    public static async Task<string> ImportCpkAsync(
+        string sourceCpkPath,
+        string downloadDir,
+        bool moveInsteadOfCopy,
+        IProgress<int>? progress = null,
+        CancellationToken ct = default)
+    {
+        if (!File.Exists(sourceCpkPath))
+            throw new FileNotFoundException($"CPK file not found: {sourceCpkPath}");
+        if (!IsValidCpkHeader(sourceCpkPath))
+            throw new InvalidDataException($"'{Path.GetFileName(sourceCpkPath)}' is not a valid CRI CPK archive (missing 'CPK ' header).");
+
+        Directory.CreateDirectory(downloadDir);
+        string fileName = Path.GetFileName(sourceCpkPath);
+        if (Encoding.Latin1.GetByteCount(fileName) > 31)
+        {
+            // PES 2017 DpFileList.bin fixed 32-byte field (max 31 ASCII chars + null terminator!)
+            string stem = Path.GetFileNameWithoutExtension(fileName);
+            if (stem.Length > 27) stem = stem[..27].TrimEnd();
+            fileName = stem + ".cpk";
+        }
+        string destPath = Path.Combine(downloadDir, fileName);
+
+        if (Path.GetFullPath(sourceCpkPath).Equals(Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+        {
+            progress?.Report(100);
+            return fileName;
+        }
+
+        bool sameRoot = string.Equals(Path.GetPathRoot(sourceCpkPath), Path.GetPathRoot(destPath), StringComparison.OrdinalIgnoreCase);
+        if (moveInsteadOfCopy && sameRoot)
+        {
+            File.Move(sourceCpkPath, destPath, overwrite: true);
+            progress?.Report(100);
+            return fileName;
+        }
+
+        const int bufSize = 4 * 1024 * 1024; // 4 MB async buffer for fast 3-6 GB stadium/kit CPK transfers!
+        long total = new FileInfo(sourceCpkPath).Length;
+        long copied = 0;
+        byte[] buffer = new byte[bufSize];
+
+        await using (var src = new FileStream(sourceCpkPath, FileMode.Open, FileAccess.Read, FileShare.Read, bufSize, useAsync: true))
+        await using (var dst = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, bufSize, useAsync: true))
+        {
+            int read;
+            int lastPct = -1;
+            while ((read = await src.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+            {
+                await dst.WriteAsync(buffer.AsMemory(0, read), ct);
+                copied += read;
+                int pct = total > 0 ? (int)Math.Clamp(copied * 100L / total, 0, 100) : 100;
+                if (pct != lastPct) { lastPct = pct; progress?.Report(pct); }
+            }
+        }
+
+        if (moveInsteadOfCopy)
+        {
+            try { File.Delete(sourceCpkPath); } catch { }
+        }
+        progress?.Report(100);
+        return fileName;
+    }
+
+    public static bool DeleteCpkFromDownload(string downloadDir, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) || fileName.Equals("FootballClub_UI_Mod.cpk", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string path = Path.Combine(downloadDir, fileName);
+        if (!File.Exists(path)) return false;
+        File.Delete(path);
+        return true;
+    }
+
+    private static void TrySyncBarisSettingsXml(string gameInstallDir, IReadOnlyList<DpFileListEntry> entries, uint dlcCode)
     {
         try
         {
@@ -132,6 +224,12 @@ public static class DpFileListBinary
             var doc = XDocument.Load(xmlPath);
             var root = doc.Root;
             if (root is null) return;
+
+            // Sync DLC code row
+            var dlcNode = root.Elements("My.Settings")
+                .FirstOrDefault(el => el.Element("DLC") is { Value.Length: > 0 });
+            if (dlcNode?.Element("DLC") is { } dlcEl)
+                dlcEl.Value = dlcCode.ToString();
 
             // Remove old CPK selection rows (<My.Settings> containing non-empty <Name> and <IsChecked>)
             var cpkNodes = root.Elements("My.Settings")

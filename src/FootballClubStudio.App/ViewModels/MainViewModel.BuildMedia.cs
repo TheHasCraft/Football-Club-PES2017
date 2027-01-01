@@ -28,6 +28,23 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _splashMp4Path = string.Empty;
     [ObservableProperty] private string _splashUsmStatus = "—";
     [ObservableProperty] private bool _enableCustomMenuSfx = true;
+    [ObservableProperty] private string _sfxProfile = "pes2006"; // "pes2006" | "ps5" | "vanilla"
+    [ObservableProperty] private string _customSfxStatusText = string.Empty;
+    [ObservableProperty] private bool _hasCustomSfxFiles;
+
+    public string SfxPes2006Tag  => SfxProfile.Equals("pes2006", StringComparison.OrdinalIgnoreCase) ? "Active" : "";
+    public string SfxPs5Tag      => SfxProfile.Equals("ps5", StringComparison.OrdinalIgnoreCase) ? "Active" : "";
+    public string SfxVanillaTag  => SfxProfile.Equals("vanilla", StringComparison.OrdinalIgnoreCase) ? "Active" : "";
+
+    partial void OnSfxProfileChanged(string value)
+    {
+        OnPropertyChanged(nameof(SfxPes2006Tag));
+        OnPropertyChanged(nameof(SfxPs5Tag));
+        OnPropertyChanged(nameof(SfxVanillaTag));
+        bool enabled = !value.Equals("vanilla", StringComparison.OrdinalIgnoreCase);
+        if (EnableCustomMenuSfx != enabled)
+            EnableCustomMenuSfx = enabled;
+    }
 
     [ObservableProperty] private BitmapSource? _activeVideoPosterPreview;
     [ObservableProperty] private string _activeVideoSourcePath = string.Empty;
@@ -99,8 +116,22 @@ public sealed partial class MainViewModel
     [ObservableProperty] private DpEntryItemVm? _selectedDpEntry;
     [ObservableProperty] private string _dpGuardMessage = string.Empty;
     [ObservableProperty] private bool _dpGuardIsHealthy = true;
+    [ObservableProperty] private int _selectedDlcIndex; // 0=No DLC, 1=DLC 1.00, 2=DLC 2.00, 3=DLC 3.00
+    [ObservableProperty] private bool _moveUploadedCpk;
+    [ObservableProperty] private bool _isUploadingCpk;
+    [ObservableProperty] private int _cpkUploadPercent;
+    [ObservableProperty] private string _cpkUploadStatus = string.Empty;
+
+    public string[] DlcVersionOptions { get; } = ["No DLC", "DLC v1.00", "DLC v2.00", "DLC v3.00"];
 
     private uint _dpDlcCode;
+
+    partial void OnSelectedDlcIndexChanged(int value)
+    {
+        _dpDlcCode = (uint)Math.Clamp(value, 0, 3);
+        _settings.DpFileListDlcCode = _dpDlcCode;
+        _settingsSvc.Save(_settings);
+    }
 
     partial void OnEnableCustomMenuSfxChanged(bool value)
     {
@@ -248,10 +279,133 @@ public sealed partial class MainViewModel
         string dlDir = Path.Combine(GameInstallPath, "download");
         var (dlc, list, _) = DpFileListBinary.ReadFromDownloadFolder(dlDir);
         _dpDlcCode = dlc;
+        SelectedDlcIndex = (int)Math.Clamp(dlc, 0u, 3u);
         DpEntries.Clear();
         for (int i = 0; i < list.Count; i++)
             DpEntries.Add(new DpEntryItemVm(list[i], i + 1, UpdateDpGuardText));
         UpdateDpGuardText();
+    }
+
+    [RelayCommand]
+    private async Task UploadCpkFilesAsync()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = Loc.Instance["BtnUploadCpk"],
+            Filter = "PES 2017 Archive (*.cpk)|*.cpk",
+            Multiselect = true
+        };
+        if (dlg.ShowDialog() == true && dlg.FileNames.Length > 0)
+            await ImportExternalCpkFilesAsync(dlg.FileNames);
+    }
+
+    public async Task ImportExternalCpkFilesAsync(string[] filePaths)
+    {
+        if (IsUploadingCpk || IsBuilding) return;
+        string[] cpks = filePaths.Where(f => f.EndsWith(".cpk", StringComparison.OrdinalIgnoreCase) && File.Exists(f)).ToArray();
+        if (cpks.Length == 0) return;
+
+        bool en = Loc.Instance.IsEnglish;
+        string dlDir = Path.Combine(GameInstallPath, "download");
+        if (!Directory.Exists(GameInstallPath))
+        {
+            ShowBanner(en ? "PES 2017 folder not found. Select it in Overview first." : "Folder PES 2017 tidak ditemukan. Atur di tab Ringkasan.", true);
+            return;
+        }
+
+        IsUploadingCpk = true;
+        CpkUploadPercent = 0;
+        var addedNames = new List<string>();
+        try
+        {
+            for (int i = 0; i < cpks.Length; i++)
+            {
+                string src = cpks[i];
+                string fn = Path.GetFileName(src);
+                CpkUploadStatus = en
+                    ? $"({i + 1}/{cpks.Length}) {(MoveUploadedCpk ? "Moving" : "Copying")} {fn}..."
+                    : $"({i + 1}/{cpks.Length}) {(MoveUploadedCpk ? "Memindahkan" : "Menyalin")} {fn}...";
+                var prog = new Progress<int>(p => CpkUploadPercent = p);
+                string finalName = await DpFileListBinary.ImportCpkAsync(src, dlDir, MoveUploadedCpk, prog);
+                addedNames.Add(finalName);
+            }
+
+            // Reload entries, enable all newly uploaded CPKs, and place them safely ABOVE FootballClub_UI_Mod.cpk!
+            RefreshDpFileList();
+            foreach (string name in addedNames)
+            {
+                var item = DpEntries.FirstOrDefault(e => e.FileName.Equals(name, StringComparison.OrdinalIgnoreCase));
+                if (item is not null) item.IsEnabled = true;
+            }
+            var ours = DpEntries.FirstOrDefault(e => e.IsOurMod);
+            if (ours is not null)
+            {
+                int idx = DpEntries.IndexOf(ours);
+                if (idx != DpEntries.Count - 1)
+                    DpEntries.Move(idx, DpEntries.Count - 1);
+            }
+            RenumberDpEntries();
+            DpFileListBinary.WriteToDownloadFolder(GameInstallPath, DpEntries.Select(e => e.Model).ToList(), _dpDlcCode, syncBarisGeneratorXml: true);
+            RefreshEnvironment();
+            UpdateDpGuardText();
+
+            ShowBanner(en
+                ? $"Installed {addedNames.Count} CPK package(s) and updated DpFileList.bin (FootballClub_UI_Mod.cpk kept at bottom)."
+                : $"Berhasil memasang {addedNames.Count} paket CPK & memperbarui DpFileList.bin (FootballClub_UI_Mod.cpk tetap di paling bawah).");
+        }
+        catch (Exception ex)
+        {
+            ShowBanner(ex.Message, true);
+        }
+        finally
+        {
+            IsUploadingCpk = false;
+            CpkUploadPercent = 0;
+            CpkUploadStatus = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void CheckAllDp()
+    {
+        foreach (var e in DpEntries) e.IsEnabled = true;
+        UpdateDpGuardText();
+    }
+
+    [RelayCommand]
+    private void UncheckAllDp()
+    {
+        foreach (var e in DpEntries) e.IsEnabled = e.IsOurMod;
+        UpdateDpGuardText();
+    }
+
+    [RelayCommand]
+    private void DeleteDpEntry(DpEntryItemVm? entry)
+    {
+        if (entry is null || entry.IsOurMod) return;
+        bool en = Loc.Instance.IsEnglish;
+        var res = MessageBox.Show(
+            en ? $"Permanently delete '{entry.FileName}' ({entry.SizeFormatted}) from PES 2017\\download\\?"
+               : $"Hapus permanen '{entry.FileName}' ({entry.SizeFormatted}) dari folder PES 2017\\download\\?",
+            en ? "Delete CPK File" : "Hapus File CPK",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (res != MessageBoxResult.Yes) return;
+
+        try
+        {
+            string dlDir = Path.Combine(GameInstallPath, "download");
+            DpFileListBinary.DeleteCpkFromDownload(dlDir, entry.FileName);
+            DpEntries.Remove(entry);
+            RenumberDpEntries();
+            DpFileListBinary.WriteToDownloadFolder(GameInstallPath, DpEntries.Select(e => e.Model).ToList(), _dpDlcCode, syncBarisGeneratorXml: true);
+            RefreshEnvironment();
+            ShowBanner(en ? $"Deleted {entry.FileName}." : $"Berhasil menghapus {entry.FileName}.");
+        }
+        catch (Exception ex)
+        {
+            ShowBanner(ex.Message, true);
+        }
     }
 
     private void RenumberDpEntries()
@@ -385,8 +539,98 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
+    private async Task RunBallsQuickBuildAsync()
+    {
+        await ExecuteBuildInternalAsync(forceFull: false, explicitFlags: DirtyAssetFlags.MatchBalls);
+    }
+
+    [RelayCommand]
+    private void SelectSfxProfile(string profile)
+    {
+        if (string.IsNullOrWhiteSpace(profile)) return;
+        string p = profile.Trim().ToLowerInvariant();
+        if (p is not ("pes2006" or "ps5" or "vanilla")) p = "pes2006";
+        SfxProfile = p;
+        _theme.Brand.SfxProfile = p;
+        _themeSvc.Save(ModRootPath, _theme);
+        _settings.SkipMenuSfx = (p == "vanilla");
+        _settingsSvc.Save(_settings);
+        MarkDirty(DirtyAssetFlags.MenuSfx);
+        string label = p == "pes2006" ? "PES 2006 Classic" : p == "ps5" ? "Football Club / PS5" : "PES 2017 Original";
+        ShowBanner(Loc.Instance.IsEnglish ? $"Menu SFX profile set to {label}." : $"Profil SFX menu diatur ke {label}.");
+    }
+
+    private void RefreshCustomSfxStatus()
+    {
+        string dir = Path.Combine(ModRootPath, "assets", "custom_sfx");
+        int count = 0;
+        if (Directory.Exists(dir))
+        {
+            count = Directory.GetFiles(dir)
+                .Count(f => Path.GetExtension(f).ToLowerInvariant() is ".wav" or ".mp3" or ".ogg" or ".flac");
+        }
+        HasCustomSfxFiles = count > 0;
+        CustomSfxStatusText = count > 0
+            ? (Loc.Instance.IsEnglish ? $"{count} custom audio file(s) active in custom_sfx/" : $"{count} file audio kustom aktif di custom_sfx/")
+            : (Loc.Instance.IsEnglish ? "No custom WAV/MP3 files (using built-in DSP)" : "Belum ada file WAV/MP3 kustom (pakai DSP bawaan)");
+    }
+
+    [RelayCommand]
+    private void ImportCustomSfxFiles()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = Loc.Instance["BtnImportCustomSfx"],
+            Filter = "Audio Files (*.wav;*.mp3;*.ogg;*.flac)|*.wav;*.mp3;*.ogg;*.flac",
+            Multiselect = true
+        };
+        if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
+
+        try
+        {
+            string dir = Path.Combine(ModRootPath, "assets", "custom_sfx");
+            Directory.CreateDirectory(dir);
+            foreach (string f in dlg.FileNames)
+                File.Copy(f, Path.Combine(dir, Path.GetFileName(f)), overwrite: true);
+            RefreshCustomSfxStatus();
+            if (SfxProfile.Equals("vanilla", StringComparison.OrdinalIgnoreCase))
+                SelectSfxProfile("pes2006");
+            else
+                MarkDirty(DirtyAssetFlags.MenuSfx);
+            ShowBanner(Loc.Instance.IsEnglish
+                ? $"Imported {dlg.FileNames.Length} custom SFX file(s) -> assets\\custom_sfx\\."
+                : $"Berhasil mengimpor {dlg.FileNames.Length} file SFX kustom -> assets\\custom_sfx\\.");
+        }
+        catch (Exception ex) { ShowBanner(ex.Message, true); }
+    }
+
+    [RelayCommand]
+    private void OpenCustomSfxFolder()
+    {
+        string dir = Path.Combine(ModRootPath, "assets", "custom_sfx");
+        Directory.CreateDirectory(dir);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    private void ClearCustomSfxFiles()
+    {
+        string dir = Path.Combine(ModRootPath, "assets", "custom_sfx");
+        if (Directory.Exists(dir))
+        {
+            foreach (string f in Directory.GetFiles(dir))
+                try { File.Delete(f); } catch { }
+        }
+        RefreshCustomSfxStatus();
+        MarkDirty(DirtyAssetFlags.MenuSfx);
+        ShowBanner(Loc.Instance.IsEnglish ? "Cleared custom SFX files." : "File SFX kustom dibersihkan.");
+    }
+
+    [RelayCommand]
     private async Task RunSfxQuickBuildAsync()
     {
+        PushUiToThemeModel();
+        _themeSvc.Save(ModRootPath, _theme);
         await ExecuteBuildInternalAsync(forceFull: false, explicitFlags: DirtyAssetFlags.MenuSfx);
     }
 
@@ -418,7 +662,8 @@ public sealed partial class MainViewModel
             TvBug = TvBugMode,
             ScoreboardPresetId = ActiveScoreboardPresetId,
             TransitionPresetId = ActiveTransitionPresetId,
-            SkipMenuSfx = !EnableCustomMenuSfx,
+            SfxProfile = SfxProfile,
+            SkipMenuSfx = SfxProfile.Equals("vanilla", StringComparison.OrdinalIgnoreCase),
             RebuildVideos = forceFull && IncludeVideoRebuild,
             GeneratePreview = forceFull && GeneratePreviewSheet,
             DeployToGame = DeployToGame,

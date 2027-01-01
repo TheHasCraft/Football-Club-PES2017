@@ -57,8 +57,8 @@ public static class InGamePreviewRenderer
 
     public static string EnsureExternalScoreboardPreview(string modRoot, string presetFolder, string presetName, string accentHex, string activeTransitionName)
     {
-        // Use v3 cache filename so all cached previews pick up exact right-anchored u0>u1 digit pivots
-        string outPng = Path.Combine(presetFolder, "preview_ingame_v3.png");
+        // Use v4 cache filename so all cached previews pick up calibrated uirText centering & symmetric Indonesia scoreboards
+        string outPng = Path.Combine(presetFolder, "preview_ingame_v4.png");
         string binPath = Path.Combine(presetFolder, "licence", "game2dPes.bin");
         string layPath = Path.Combine(presetFolder, "licence", "game2dPesLayout.bin");
         if (!File.Exists(binPath)) return string.Empty;
@@ -418,90 +418,20 @@ public static class InGamePreviewRenderer
                 if (File.Exists(whiteLockup))
                     DrawImageFit(bg, whiteLockup, 82f, 13f, 158f, 29f);
             }
-            else if (mode == "BEIN")
+            else if (mode is "BEIN" or "ESPN" or "SKYSPORTS" or "TNTSPORTS" or "INDOSIAR" or "DAZN")
             {
-                using var brSh = new SolidBrush(Color.FromArgb(145, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 15f, 214f, 32f);
-                using var brPur = new SolidBrush(Color.FromArgb(245, 92, 45, 145)); bg.FillRectangle(brPur, 12f, 13f, 76f, 31f);
-                using var brBlk = new SolidBrush(Color.FromArgb(228, 16, 16, 22)); bg.FillRectangle(brBlk, 88f, 13f, 138f, 31f);
-                using var brRed = new SolidBrush(liveRed); bg.FillEllipse(brRed, 198f, 23f, 9f, 9f);
-                using var fBe = new Font("Segoe UI", 20f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fSp = new Font("Bahnschrift", 17f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brW = new SolidBrush(white);
-                bg.DrawString("beIN", fBe, brW, new RectangleF(12f, 13f, 76f, 31f), sf);
-                bg.DrawString("SPORTS", fSp, brW, new RectangleF(92f, 13f, 98f, 31f), sf);
-            }
-            else if (mode == "ESPN")
-            {
-                using var brSh = new SolidBrush(Color.FromArgb(155, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 14f, 196f, 32f);
-                using var brRed = new SolidBrush(Color.FromArgb(245, 214, 24, 34)); bg.FillRectangle(brRed, 12f, 12f, 118f, 31f);
-                using var brBlk = new SolidBrush(Color.FromArgb(232, 14, 15, 19)); bg.FillRectangle(brBlk, 130f, 12f, 78f, 31f);
-                using var fE = new Font("Arial Black", 21f, FontStyle.Italic | FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fL = new Font("Bahnschrift", 16f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brW = new SolidBrush(white);
-                bg.DrawString("ESPN", fE, brW, new RectangleF(12f, 12f, 118f, 31f), sf);
-                bg.DrawString("LIVE", fL, brW, new RectangleF(130f, 12f, 78f, 31f), sf);
-            }
-            else if (mode == "SKYSPORTS")
-            {
-                using var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 14f, 224f, 32f);
-                using var brBlu = new SolidBrush(Color.FromArgb(245, 18, 66, 168)); bg.FillRectangle(brBlu, 12f, 12f, 58f, 31f);
-                using var brRed = new SolidBrush(Color.FromArgb(245, 206, 20, 32)); bg.FillRectangle(brRed, 70f, 12f, 96f, 31f);
-                using var brBlk = new SolidBrush(Color.FromArgb(230, 14, 15, 19)); bg.FillRectangle(brBlk, 166f, 12f, 70f, 31f);
-                using var fS = new Font("Segoe UI", 19f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brW = new SolidBrush(white);
-                bg.DrawString("sky", fS, brW, new RectangleF(12f, 12f, 58f, 31f), sf);
-                bg.DrawString("sports", fS, brW, new RectangleF(70f, 12f, 96f, 31f), sf);
-                bg.DrawString("LIVE", fL, brW, new RectangleF(166f, 12f, 70f, 31f), sf);
-            }
-            else if (mode == "TNTSPORTS")
-            {
-                using var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 14f, 222f, 32f);
-                using var brBlk = new SolidBrush(Color.FromArgb(242, 14, 16, 22)); bg.FillRectangle(brBlk, 12f, 12f, 152f, 31f);
-                using var brRed = new SolidBrush(Color.FromArgb(245, 220, 28, 52)); bg.FillRectangle(brRed, 164f, 12f, 70f, 31f);
-                using var fT = new Font("Bahnschrift", 18f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brW = new SolidBrush(white);
-                bg.DrawString("TNT SPORTS", fT, brW, new RectangleF(12f, 12f, 152f, 31f), sf);
-                bg.DrawString("LIVE", fL, brW, new RectangleF(164f, 12f, 70f, 31f), sf);
-            }
-            else if (mode == "INDOSIAR")
-            {
-                using var brSh = new SolidBrush(Color.FromArgb(150, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 14f, 214f, 32f);
-                using var brBg = new SolidBrush(Color.FromArgb(238, 245, 248, 252)); bg.FillRectangle(brBg, 12f, 12f, 146f, 31f);
-                using var brR = new SolidBrush(Color.FromArgb(245, 220, 32, 42)); bg.FillRectangle(brR, 12f, 12f, 146f, 5f);
-                using var brG = new SolidBrush(Color.FromArgb(245, 22, 163, 74)); bg.FillRectangle(brG, 12f, 38f, 146f, 5f);
-                using var brRed = new SolidBrush(liveRed); bg.FillRectangle(brRed, 158f, 12f, 68f, 31f);
-                using var fI = new Font("Arial Black", 16f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brNavy = new SolidBrush(Color.FromArgb(255, 14, 48, 128));
-                using var brW = new SolidBrush(white);
-                bg.DrawString("INDOSIAR", fI, brNavy, new RectangleF(12f, 14f, 146f, 27f), sf);
-                bg.DrawString("LIVE", fL, brW, new RectangleF(158f, 12f, 68f, 31f), sf);
-            }
-            else if (mode == "DAZN")
-            {
-                using var brSh = new SolidBrush(Color.FromArgb(155, 0, 0, 0)); bg.FillRectangle(brSh, 14f, 14f, 180f, 32f);
-                using var brW = new SolidBrush(white); bg.FillRectangle(brW, 12f, 12f, 94f, 31f);
-                using var brBlk = new SolidBrush(Color.FromArgb(240, 12, 14, 18)); bg.FillRectangle(brBlk, 106f, 12f, 86f, 31f);
-                using var fD = new Font("Arial Black", 18f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var fL = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
-                using var sf = new StringFormat(StringFormatFlags.NoWrap) { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-                using var brD = new SolidBrush(Color.FromArgb(255, 10, 12, 16));
-                using var brW2 = new SolidBrush(white);
-                bg.DrawString("DAZN", fD, brD, new RectangleF(12f, 12f, 94f, 31f), sf);
-                bg.DrawString("LIVE", fL, brW2, new RectangleF(106f, 12f, 86f, 31f), sf);
+                // Single-Source-of-Truth authentic TV watermark PNG (identical 1:1 with compose_fc_broadcast_pkgA.ps1!)
+                string wmPath = Path.Combine(modRoot, "assets", "tv_watermarks", mode.ToLowerInvariant() + ".png");
+                if (File.Exists(wmPath))
+                {
+                    DrawImageFitRight(bg, wmPath, 250f, 2f, 240f, 52f);
+                }
             }
             else if (mode == "CUSTOM")
             {
                 string customLogo = Path.Combine(modRoot, "assets", "custom_tv_bug.png");
                 if (File.Exists(customLogo))
-                    DrawImageFit(bg, customLogo, 10f, 6f, 240f, 44f);
+                    DrawImageFitRight(bg, customLogo, 250f, 2f, 240f, 52f);
                 else
                 {
                     using var fC = new Font("Bahnschrift", 15f, FontStyle.Bold, GraphicsUnit.Pixel);
@@ -780,10 +710,10 @@ public static class InGamePreviewRenderer
                 ? Color.FromArgb(255, txtPo.AddR, txtPo.AddG, txtPo.AddB)
                 : Color.FromArgb(255, 241, 241, 241);
 
-            // PES 2017 uirText box for 3-letter team name is ~76x36px anchored at (tx, ty)
+            // PES 2017 uirText box for 3-letter team name has ~3.5px top internal padding relative to digit baseline
             float x = originX + txtPo.Tx;
-            float y = originY + txtPo.Ty;
-            using var font = new Font("Bahnschrift", 28f, FontStyle.Bold, GraphicsUnit.Pixel);
+            float y = originY + txtPo.Ty + 3.5f;
+            using var font = new Font("Bahnschrift", 27f, FontStyle.Bold, GraphicsUnit.Pixel);
             using var sf = new StringFormat(StringFormatFlags.NoWrap)
             {
                 Alignment = StringAlignment.Center,
@@ -791,7 +721,7 @@ public static class InGamePreviewRenderer
             };
             using var brSh = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
             using var brFg = new SolidBrush(textColor);
-            var rect = new RectangleF(x, y, 78f * Math.Max(0.5f, Math.Abs(txtPo.Sx)), 36f * Math.Max(0.5f, Math.Abs(txtPo.Sy)));
+            var rect = new RectangleF(x, y, 80f * Math.Max(0.5f, Math.Abs(txtPo.Sx)), 36f * Math.Max(0.5f, Math.Abs(txtPo.Sy)));
             g.DrawString(teamCode, font, brSh, new RectangleF(rect.X + 1.2f, rect.Y + 1.5f, rect.Width, rect.Height), sf);
             g.DrawString(teamCode, font, brFg, rect, sf);
         }
@@ -1185,6 +1115,119 @@ public static class InGamePreviewRenderer
             g.DrawImage(img, x + (w - dw) * 0.5f, y + (h - dh) * 0.5f, dw, dh);
         }
         catch { }
+    }
+
+    private static void DrawImageFitRight(Graphics g, string path, float rightX, float y, float maxW, float maxH)
+    {
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            using var ms = new MemoryStream(bytes);
+            using var img = Image.FromStream(ms);
+            float scale = Math.Min(maxW / img.Width, maxH / img.Height);
+            float dw = img.Width * scale, dh = img.Height * scale;
+            g.DrawImage(img, rightX - dw, y + (maxH - dh) * 0.5f, dw, dh);
+        }
+        catch { }
+    }
+
+    public static byte[]? RenderBallSpherePreviewBytes(string texturePngPath, string? ballModelPath = null, string? ballId = null)
+    {
+        if (string.IsNullOrWhiteSpace(texturePngPath) || !File.Exists(texturePngPath)) return null;
+
+        // Prefer authentic Fox Engine 3D ball.model UV rasterizer whenever ball.model is available!
+        if (!string.IsNullOrWhiteSpace(ballModelPath) && File.Exists(ballModelPath))
+        {
+            byte[]? meshPng = BallMeshRenderer.RenderBallThumbnailPngBytes(texturePngPath, ballModelPath, ballId);
+            if (meshPng is not null) return meshPng;
+        }
+
+        try
+        {
+            const int S = 256;
+            byte[] fileBytes = File.ReadAllBytes(texturePngPath);
+            using var msIn = new MemoryStream(fileBytes);
+            using var srcRaw = new Bitmap(msIn);
+            using var src = new Bitmap(srcRaw.Width, srcRaw.Height, PixelFormat.Format32bppArgb);
+            using (var gs = Graphics.FromImage(src)) gs.DrawImage(srcRaw, 0, 0, src.Width, src.Height);
+            int tw = src.Width, th = src.Height;
+            var sbd = src.LockBits(new Rectangle(0, 0, tw, th), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            byte[] tPx = new byte[tw * th * 4];
+            Marshal.Copy(sbd.Scan0, tPx, 0, tPx.Length);
+            src.UnlockBits(sbd);
+
+            byte[] outPx = new byte[S * S * 4];
+            float cx = S * 0.5f, cy = S * 0.485f, rad = S * 0.425f;
+            float lx = -0.38f, ly = -0.46f, lz = 0.80f;
+            float ll = MathF.Sqrt(lx * lx + ly * ly + lz * lz);
+            lx /= ll; ly /= ll; lz /= ll;
+
+            static byte ClampB(float v) => (byte)Math.Clamp((int)MathF.Round(v), 0, 255);
+
+            for (int y = 0; y < S; y++)
+            {
+                for (int x = 0; x < S; x++)
+                {
+                    int di = (y * S + x) * 4;
+                    float dx = (x + 0.5f - cx) / rad;
+                    float dy = (y + 0.5f - cy) / rad;
+                    float r2 = dx * dx + dy * dy;
+                    if (r2 <= 1.015f)
+                    {
+                        float rDist = MathF.Sqrt(r2);
+                        float edgeA = rDist <= 0.985f ? 1f : Math.Clamp((1.008f - rDist) / 0.023f, 0f, 1f);
+                        float nz = MathF.Sqrt(MathF.Max(0.0001f, 1f - MathF.Min(1f, r2)));
+                        float u = 0.5f + MathF.Atan2(dx, nz) / (MathF.PI * 1.65f);
+                        float v = 0.5f + MathF.Asin(Math.Clamp(dy, -1f, 1f)) / MathF.PI;
+                        u -= MathF.Floor(u);
+                        v = Math.Clamp(v, 0f, 0.999f);
+
+                        float fx = u * (tw - 1), fy = v * (th - 1);
+                        int x0 = (int)fx, y0 = (int)fy;
+                        int x1 = Math.Min(tw - 1, x0 + 1), y1 = Math.Min(th - 1, y0 + 1);
+                        float wx = fx - x0, wy = fy - y0;
+                        int i00 = (y0 * tw + x0) * 4, i10 = (y0 * tw + x1) * 4;
+                        int i01 = (y1 * tw + x0) * 4, i11 = (y1 * tw + x1) * 4;
+                        float sb = (tPx[i00] * (1 - wx) + tPx[i10] * wx) * (1 - wy) + (tPx[i01] * (1 - wx) + tPx[i11] * wx) * wy;
+                        float sg = (tPx[i00 + 1] * (1 - wx) + tPx[i10 + 1] * wx) * (1 - wy) + (tPx[i01 + 1] * (1 - wx) + tPx[i11 + 1] * wx) * wy;
+                        float sr = (tPx[i00 + 2] * (1 - wx) + tPx[i10 + 2] * wx) * (1 - wy) + (tPx[i01 + 2] * (1 - wx) + tPx[i11 + 2] * wx) * wy;
+
+                        float ndl = MathF.Max(0f, dx * lx + dy * ly + nz * lz);
+                        float diff = 0.40f + 0.68f * ndl;
+                        float hx = lx, hy = ly, hz = lz + 1f;
+                        float hl = MathF.Sqrt(hx * hx + hy * hy + hz * hz);
+                        float ndh = MathF.Max(0f, (dx * hx + dy * hy + nz * hz) / hl);
+                        float spec = MathF.Pow(ndh, 28f) * 58f;
+                        float rim = MathF.Pow(1f - nz, 3f) * 18f;
+
+                        outPx[di] = ClampB(sb * diff + spec + rim);
+                        outPx[di + 1] = ClampB(sg * diff + spec + rim);
+                        outPx[di + 2] = ClampB(sr * diff + spec + rim);
+                        outPx[di + 3] = ClampB(edgeA * 255f);
+                    }
+                    else
+                    {
+                        float sdx = (x + 0.5f - cx) / (rad * 0.72f);
+                        float sdy = (y + 0.5f - (cy + rad * 0.94f)) / (rad * 0.14f);
+                        float sd2 = sdx * sdx + sdy * sdy;
+                        if (sd2 < 1f)
+                        {
+                            float sa = (1f - sd2) * (1f - sd2) * 125f;
+                            outPx[di + 3] = ClampB(sa);
+                        }
+                    }
+                }
+            }
+
+            using var outBmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+            var obd = outBmp.LockBits(new Rectangle(0, 0, S, S), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            Marshal.Copy(outPx, 0, obd.Scan0, outPx.Length);
+            outBmp.UnlockBits(obd);
+            using var msOut = new MemoryStream();
+            outBmp.Save(msOut, ImageFormat.Png);
+            return msOut.ToArray();
+        }
+        catch { return null; }
     }
 
     private static Color ParseHex(string? hex, Color fallback)
